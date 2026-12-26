@@ -6,7 +6,7 @@
 <title>MystiLibrary</title>
 <meta name="claude:search" content="MystiLibrary, a cinematic 3D library website in Bangla and English. The library logo appears, a hardcover opens and closes, and the visitor picks a rainy or a moonlit night for the whole site. Twelve real book covers fan out like a pinwheel while scrolling, a 3D entrance opens, and inside is a candle-dark hall with subject bookcases of real books, law books beside the inner door, to take out and turn, an unwritten book for a personal dream, and a browsable book collection with a page for each book.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600&family=Cormorant+Garamond:wght@600;700&family=Noto+Serif+Bengali:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atma:wght@500&family=Caveat:wght@600&family=Anek+Bangla:wght@400;500;600&family=Cormorant+Garamond:wght@600;700&family=Noto+Serif+Bengali:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/front.css">
 </head>
@@ -44,6 +44,12 @@
 <button id="f-turn" class="glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 12c0-2.500 3.800-4.500 8.500-4.500s8.500 2 8.500 4.500-3.800 4.500-8.500 4.500M14.500 13.500 11.500 16.500l3 3"/></svg><span></span></button>
 <button id="f-skip" class="glass"></button>
 </div>
+<!-- সাথে নেওয়া বইয়ের চিরকুট আর বের হওয়ার কার্ড (js/leaving.js) -->
+<aside id="chit" class="none"><button id="ch-tab" aria-expanded="false" data-a="slipOpen" aria-controls="ch-list"><span data-t="slip"></span><b></b></button><div id="ch-in"><ul id="ch-list"></ul><button id="ch-out" data-t="toEnd"></button></div></aside>
+<div id="veil" aria-hidden="true"></div>
+<dialog id="leave" data-a="cardTitle"><button class="x" data-a="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 4l16 16M20 4L4 20"/></svg></button>
+  <form><h2 data-t="cardTitle"></h2><label for="l-name" data-t="cardName"></label><input id="l-name" maxlength="40" autocomplete="given-name"><div id="l-asks"></div><p data-t="cardNote"></p><div class="act"><button class="btn" data-t="seal"></button><button type="button" id="l-skip" class="line" data-t="unsealed"></button></div></form>
+  <div id="l-done" hidden><img alt=""><p class="say-so" role="status"></p><div class="act"><button id="l-out" class="btn" data-t="goOut"></button><button id="l-save" class="line" data-t="save"></button></div></div></dialog>
 <!-- হল থেকে শেষ পর্যন্ত -->
 <div hidden><button id="lang"></button><button id="scenes"></button></div>
 <main>
@@ -54,7 +60,7 @@
     <div id="look" class="off"><span data-t="look"></span><button id="near" data-t="near"></button></div>
     <div id="turn" class="off"><button id="t-next" class="btn" data-t="turn"></button></div>
     <form id="dream" class="off"><label for="d-in" data-t="dreamAsk"></label><div><input id="d-in" maxlength="90" autocomplete="off" data-p="dreamHint"><button class="btn" data-t="dreamGo"></button></div><p><span data-t="dreamNote"></span><button type="button" id="d-later" data-t="dreamLater"></button></p></form>
-    <div id="end" class="off"><p></p><a class="btn" href="#books" data-t="explore"></a></div>
+    <div id="end" class="off"><button id="e-card" data-a="seeCard"></button><div><p></p><div class="act"><a class="btn" href="#books" data-t="explore"></a><button id="e-again" class="line" data-t="around"></button><button id="e-other" class="line" data-t="otherNight"></button></div></div></div>
     <div id="card" class="off" tabindex="0"></div>
     <div id="browse" class="off" role="group" data-a="browse"><p aria-live="polite"><b id="b-name"></b><span id="b-note"></span></p>
       <div><button id="b-prev" class="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="b-next" class="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button id="b-order"></button><button id="b-borrow"></button><button id="b-back" class="btn"></button></div></div>
@@ -79,6 +85,7 @@
 <script>if(location.protocol==='file:')document.write('<script src="js/offline/images.js"><\/script>')</script>
 <script src="js/books.js"></script>
 <script src="js/world.js"></script>
+<script src="js/leaving.js"></script>
 <script src="js/collection.js"></script>
 <script src="lib/three.min.js"></script>
 <script src="js/front-images.js"></script>

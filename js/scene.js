@@ -5,7 +5,7 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const mix3=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t));
 /* timeline, in screen heights */
-const TL=37.8,CUT=window.CUT||0,STOP=[15,18.75,27.4,30.55,36.4],story=$('#story'),stage=$('#stage'),caps=[...document.querySelectorAll('.cap')],dots=[...document.querySelectorAll('#dots button')];
+const TL=39,CUT=window.CUT||0,STOP=[15,18.75,27.4,30.55,34.75,37.2],story=$('#story'),stage=$('#stage'),caps=[...document.querySelectorAll('.cap')],dots=[...document.querySelectorAll('#dots button')];
 let cur=0,auto=0;
 const flat=()=>root.classList.contains('flat');
 const jump=i=>{$('#menu').open&&$('#menu').close();auto=0;if(flat())return caps[i].scrollIntoView();scrollTo({top:(STOP[i]-CUT)*stage.clientHeight,behavior:still||Math.abs(i-cur)>1?'auto':'smooth'})};
@@ -14,6 +14,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>jump(+b.dataset.
 addEventListener('pointerdown',()=>auto=0,{passive:true});
 function play(i,dur,at=STOP[i]){if(flat())return caps[i].scrollIntoView();if(still)return scrollTo(0,(at-CUT)*stage.clientHeight);const from=scrollY/stage.clientHeight+CUT,id=auto=performance.now();
   const step=n=>{if(auto!==id)return;const t=clamp((n-id)/dur);scrollTo(0,(mix(from,at,t<.5?2*t*t:1-2*(1-t)**2)-CUT)*stage.clientHeight);if(t<1)requestAnimationFrame(step);else auto=0};requestAnimationFrame(step)}
+window.storyGo=(at,ms)=>play(0,ms,at);window.storyJump=at=>{auto=0;scrollTo({top:(at-CUT)*stage.clientHeight,behavior:'instant'})}; // js/leaving.js
 for(const e of['wheel','touchstart','keydown'])addEventListener(e,()=>auto=0,{passive:true});
 
 /* rain sound, made in the browser */
@@ -58,7 +59,7 @@ const dust=(N,sz,col)=>{const p=new Float32Array(N*3),s=new Float32Array(N);for(
   const o=new V.Points(g,m);o.frustumCulled=false;return o};
 
 /* ================= the hall (js/hall.js) ================= */
-let book6;const hall=window.makeHall({V,R,tex,pics,rnd,sm,VU,GN,M,dust,ss,mix,key3}),browse=window.makeBrowse({unwritten:slots=>book6=window.makeUnwritten({V,R,hall,pics,M,sm,VU,GN,ss,mix,still,stage,slots,go:(at,ms)=>play(1,ms,at)}),calling:(shown,build)=>window.makeCalling({V,hall,M,sm,VU,ss,mix,still,stage,shown,build,go:(at,ms)=>play(2,ms,at)}),V,R,hall,pics,M,sm,VU,ss,mix,stage,still});
+let book6;const hall=window.makeHall({V,R,tex,pics,rnd,sm,VU,GN,M,dust,ss,mix,key3}),browse=window.makeBrowse({desk:window.makeDesk&&makeDesk({V,R,hall,pics,M}),unwritten:slots=>book6=window.makeUnwritten({V,R,hall,pics,M,sm,VU,GN,ss,mix,still,stage,slots,go:(at,ms)=>play(1,ms,at)}),calling:(shown,build)=>window.makeCalling({V,hall,M,sm,VU,ss,mix,still,stage,shown,build,go:(at,ms)=>play(2,ms,at)}),V,R,hall,pics,M,sm,VU,ss,mix,stage,still});
 
 /* ================= picture finishing: glow, sharpness, lens ================= */
 const Q=new V.Scene(),qc=new V.OrthographicCamera(-1,1,1,-1,0,1),qm=new V.Mesh(new V.PlaneGeometry(2,2));qm.frustumCulled=false;Q.add(qm);
@@ -90,7 +91,7 @@ function key3(T,ks){let i=0;while(i<ks.length-2&&T>ks[i+1][0])i++;
   const m=j=>{if(j===0)return d(0);if(j===n)return 0;const a=d(j-1),b=d(j);if(a*b<=0)return 0;const p=2*h(j)+h(j-1),q=h(j)+2*h(j-1);return(p+q)/(p/a+q/b)};
   return(2*k3-3*k2+1)*v(i)+(k3-2*k2+k)*h(i)*m(i)+(3*k2-2*k3)*v(i+1)+(k3-k2)*h(i)*m(i+1)};
  return[[one(1,0),one(1,1),one(1,2)],[one(2,0),one(2,1),one(2,2)]]}
-/* ---- one moment of the story. After T 35 js/front.js shows the library from outside behind this picture, and the hall fades away ---- */
+/* ---- one moment of the story. After T 35.6 js/front.js shows the library from outside behind this picture, and the hall fades away ---- */
 let near=0;
 function frame(T,now){
   const time=still?12:now/1000;U.t.value=time;
@@ -101,9 +102,9 @@ function frame(T,now){
     for(let i=1;i<5;i++){down.uniforms.a.value=mips[i-1].texture;down.uniforms.p.value.set(1/mips[i-1].width,1/mips[i-1].height);pass(down,mips[i])}
     let s=mips[4];for(let i=3;i>=0;i--){up.uniforms.a.value=s.texture;up.uniforms.b.value=mips[i].texture;up.uniforms.p.value.set(1/s.width,1/s.height);pass(up,ups[i]);s=ups[i]}
     fin.uniforms.a.value=main.texture;fin.uniforms.b.value=s.texture;fin.uniforms.px.value.set(1/W,1/H);fin.uniforms.bl.value=mix(.17,.1,near);fin.uniforms.sh.value=mix(.12,.4,near);pass(fin,null)}
-  const show=T>13.4&&T<16.35?0:T>17.55&&T<19?1:T>26.85&&T<29.1?2:T>29.95&&T<31.4?3:T>35.7&&T<36.95?4:-1;
-  $('#end').classList.toggle('off',T<37.1);$('#skip').classList.toggle('off',T<13||tall||T>37);caps.forEach((c,i)=>c.classList.toggle('off',i!==show));
-  $('.shade').style.opacity=show<0?0:1;cur=T<17.3?0:T<26.4?1:T<29.5?2:T<33?3:4;dots.forEach((d,i)=>i===cur?d.setAttribute('aria-current','step'):d.removeAttribute('aria-current'));
+  const show=T>13.4&&T<16.35?0:T>17.55&&T<19?1:T>26.85&&T<29.1?2:T>29.95&&T<31.4?3:T>33.9&&T<35.55?4:T>36.3&&T<37.9?5:-1;
+  $('#end').classList.toggle('off',T<38.3);$('#skip').classList.toggle('off',T<13||tall||T>33);caps.forEach((c,i)=>c.classList.toggle('off',i!==show));
+  $('.shade').style.opacity=show<0?0:1;cur=T<17.3?0:T<26.4?1:T<29.5?2:T<33?3:T<35.8?4:5;dots.forEach((d,i)=>i===cur?d.setAttribute('aria-current','step'):d.removeAttribute('aria-current'));
   dirty=false}
 const want=()=>clamp(scrollY/vh+CUT,0,TL);let TT=want(),last=0;
 document.addEventListener('visibilitychange',()=>{if(rainGain&&document.hidden)rainGain.gain.value=0});

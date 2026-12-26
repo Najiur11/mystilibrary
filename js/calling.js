@@ -17,7 +17,7 @@ const inRow=()=>T0>29.85&&T0<31.45&&!flat();
 window.onWhen=()=>{go(28.8,3600);wait(28.8,5200,30.55,4600)};
 // carry on by itself after a pause, unless the visitor has moved
 const wait=(at,ms,to,dur)=>{clearTimeout(timer);timer=setTimeout(()=>{if(Math.abs(scrollY/stage.clientHeight+(window.CUT||0)-at)<.02&&!document.querySelector('dialog[open]'))go(to,dur)},(still?0:3600)+ms)};
-const more=document.createElement('button');more.className='btn';more.id='to-end';more.type='button';more.textContent=UI('toEnd');more.onclick=()=>{go(36.4,11000);wait(36.4,still?6000:13500,37.8,5000)};$('#c3').append(more);
+const more=document.createElement('button');more.className='btn';more.id='to-end';more.type='button';more.textContent=UI('toEnd');more.onclick=()=>Leaving.go();$('#c3').append(more);
 
 /* choosing a book in the row */
 const ray=new V.Raycaster(),nd=new V.Vector2(),pick=e=>{const r=stage.getBoundingClientRect();nd.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(nd,cam);let b=null,d=1e9;for(const o of row){const h=ray.intersectObject(o.g,true)[0];if(h&&h.distance<d)d=h.distance,b=o}return b},ui=e=>e.target.closest('button,a,input,form');

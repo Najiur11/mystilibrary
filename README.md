@@ -1,52 +1,74 @@
 # MystiLibrary
 
-স্ক্রল করে এগোনো একটা 3D গল্পের ওয়েবসাইট। শুরুতে লোগো আর একটা 3D বই, তারপর বৃষ্টি বা চাঁদের রাত বাছা, বইয়ের চাকা (এটাই লোডিং), বাইরের 3D লাইব্রেরি আর লাইব্রেরির হল। গল্প শেষ হয় আবার বাইরের লাইব্রেরির সামনে, দর্শকের বাছা রাতেই। তারপর বইয়ের সংগ্রহ।
+**A 3D story website set in a library that opens only at night.**
 
-## VS Code-এ চালানো
+![A tour of MystiLibrary](docs/tour.gif)
 
-1. VS Code খুলে **File → Open Folder** দিয়ে এই `mystilibrary` ফোল্ডারটা খুলুন।
-2. **Live Server** এক্সটেনশন ইনস্টল করুন (VS Code নিজেই সাজেস্ট করবে)।
-3. `index.html`-এ রাইট ক্লিক করে **Open with Live Server** দিন।
+Scroll, and a hardcover opens. Pick a rainy or a moonlit night and the whole site changes with it. Walk up to the library, go in, take real books off the shelves, and leave with a golden library card in your name.
 
-Node.js থাকলে টার্মিনালে `npm start` দিলেও চলবে।
+[Watch the full tour (MP4)](docs/mystilibrary-tour.mp4)
 
-`index.html`-এ সরাসরি ডাবল ক্লিক করলেও সাইট চলবে। তখন ছবি আসে `js/offline/` থেকে, তাই `images/`-এ ছবি বদলালে সেটা শুধু Live Server-এ দেখা যাবে।
+## What is inside
 
-## কোথায় কী আছে
+- **Two nights.** Rain or moonlight, chosen by the visitor. It changes the sky, the light and the ending.
+- **A 3D library, outside and in.** Lit windows, doors that open as you scroll, and a hall you can look around by dragging.
+- **168 real books on 8 shelves.** Bengali and English literature, history, science, children's books, religion and philosophy, world literature and law. Take one out, turn it around, read its details and two pages of introduction.
+- **A book with your name.** A blank book asks for your dream and writes your name on its cover.
+- **A slip of paper.** "Take it with me" gathers up to 12 books on the reading table.
+- **A golden library card.** Name, night, date and chosen books, saved as a picture.
+- **Two languages.** Everything is in Bangla or everything is in English.
+- **No build step.** Plain HTML, CSS and JavaScript with three.js. It also runs by double-clicking `index.html`.
 
-| ফাইল | কাজ |
+## Screenshots
+
+| | |
 |---|---|
-| `index.html` | পাতার কাঠামো: মেনু, বাটন, সংগ্রহ, পরিচিতি, যোগাযোগ |
-| `css/style.css` | রং, ফন্ট, মাপ, মোবাইলের নিয়ম |
-| `js/story.js` | সাইটের সব লেখা, দুই ভাষায়: `bn` অংশ বাংলা, `en` অংশ English |
-| `js/front.js` | নতুন শুরু: লোগো, খোলা বই, রাত বাছা, ওপরের ৭টা মেনু। লেখা ওপরের `TEXT`-এ, দুই ভাষায় |
-| `css/front.css` | নতুন শুরু আর কাচের মেনুর সাজ |
-| `js/front-book.js`, `js/front-world.js` | শুরুর 3D বই; বৃষ্টি আর চাঁদের রাতের দৃশ্য |
-| `js/front-wheel.js`, `js/front-covers.js` | ১২টা বইয়ের চাকা, আর তাদের প্রচ্ছদ |
-| `js/books3d.js`, `js/books3d-data.js` | Blender-এ বানানো ১৪টা বই |
-| `js/front-gate.js`, `js/door3d.js` | বাইরের 3D লাইব্রেরি, হাঁটার পথ, দরজা |
-| `js/front-door.js`, `js/front-door-lite.js` | বাইরের মডেল আর ছবি: কম্পিউটারের জন্য, ফোনের জন্য |
-| `js/front-images.js` | নতুন শুরুর ছবি আর আপনার লোগো |
-| `js/ui.js` | গল্পের লেখা বসানো, মেনু, ভাষা বদল |
-| `js/scene.js` | হলের ভেতরের গল্পের সময়, আলো, ছবির ধার আর গতি |
-| `js/books.js` | আসল বইয়ের তালিকা, দুই ভাষায়: নাম, লেখক, পরিচয়, দুই পাতা |
-| `js/book3d.js` | হাতে নেওয়া 3D বই: সামনের প্রচ্ছদ, পাশ, পেছন, পাতা, তালা |
-| `js/world.js` | তথ্যের কার্ডের মানচিত্র (Natural Earth, public domain) |
-| `js/hall.js` | লাইব্রেরির হল, আলমারি, দরজার দুই পাশের আইনের তাক, বাতি, মই, পড়ার টেবিল |
-| `js/browse.js` | চারদিকে তাকানো, আলমারির সামনে যাওয়া, বই খোলা |
-| `js/unwritten.js` | না-লেখা বই: ফাঁকা মলাটের বই, স্বপ্নের লাইন, মলাটে নাম, বাকি বইয়ের কাঁপা |
-| `js/calling.js` | লাইব্রেরির প্রশ্ন, বই এগিয়ে আসা, সারি বাঁধা |
-| `js/collection.js` | বইয়ের সংগ্রহ, বিস্তারিত পাতা, পড়া/অর্ডার/ধার বাটন |
-| `js/images.js` | কোন ছবি কোন ফাইল থেকে আসে |
-| `images/` | ছবিগুলো |
-| `lib/three.min.js` | 3D লাইব্রেরি three.js 0.149 (MIT) |
+| ![The opening book](docs/screenshots/01-opening.jpg) The opening | ![Choosing the night](docs/screenshots/02-choose-the-night.jpg) Rain or moonlight |
+| ![The library in the rain](docs/screenshots/03-library-rain.jpg) A rainy night | ![The library in the moonlight](docs/screenshots/04-library-moon.jpg) A moonlit night |
+| ![The hall](docs/screenshots/05-hall.jpg) The hall | ![A bookcase](docs/screenshots/06-bookcase.jpg) A bookcase |
+| ![A book in hand](docs/screenshots/07-book.jpg) A book in hand | ![The reading table](docs/screenshots/08-table.jpg) The table by the way out |
+| ![The golden library card](docs/screenshots/09-library-card.jpg) The library card | ![The last scene](docs/screenshots/10-ending.jpg) The last scene |
 
-## সহজ কিছু বদল
+On a phone:
 
-- **লেখা:** `js/story.js`। `{নাম}` মানে দর্শকের নাম, `{নামের}` মানে "রানার", "আকাশের"।
-- **বইয়ের তথ্য বদলানো:** `js/books.js`। প্রতিটা তথ্যের `bn` আর `en` দুটোই বদলাবেন। প্রচ্ছদ থাকে `images/books/`-এ, বইয়ের `id` নামে। আলমারিতে দূর থেকে যে ছোট প্রচ্ছদ দেখা যায়, সেগুলো `atlas-` নামের ছবিতে একসঙ্গে আছে।
-- **অর্ডার আর ধার:** বাটন আছে, কাজ এখনো চালু হয়নি। এর জন্য ডেটাবেস লাগবে।
-- **না-লেখা বইয়ের ভেতরের লেখা:** `js/story.js`-এর `UNWRITTEN` আর `LAST_LINE`।
-- **রং:** `css/style.css`-এর প্রথম লাইনের `--gold`, `--night`।
-- **ছবি:** `images/`-এ একই নামে নতুন `.webp` রাখুন। `hall` বদলালে `js/hall.js`-এর শুরুর `VP`, `FO`, আর `back` বদলালে `BV`, `BF`, `BD` নতুন ছবির সঙ্গে মেলাতে হবে।
-- **স্ক্রলের দৈর্ঘ্য:** `js/scene.js`-এর `TL` আর `STOP`।
+<p>
+  <img src="docs/screenshots/11-phone-library.jpg" width="230" alt="The library on a phone">
+  <img src="docs/screenshots/12-phone-hall.jpg" width="230" alt="The hall on a phone">
+  <img src="docs/screenshots/13-phone-book.jpg" width="230" alt="A book on a phone">
+</p>
+
+## Run it
+
+**With VS Code:** open this folder, install the **Live Server** extension, right-click `index.html` and choose **Open with Live Server**.
+
+**With Node.js:** run `npm start` in this folder and open the address it prints.
+
+**Without anything:** double-click `index.html`.
+
+A browser with WebGL 2 shows the 3D scenes. Without it the story and the books still appear as text and pictures.
+
+## Where things are
+
+| Path | What it does |
+|---|---|
+| `index.html` | Page structure |
+| `css/` | Colours, type and layout, including phones |
+| `js/story.js` | All story text, in both languages |
+| `js/front*.js`, `js/door3d.js` | The opening, the choice of night, the book wheel and the library outside |
+| `js/hall.js`, `js/scene.js`, `js/browse.js` | The hall, its timing and light, and taking books out |
+| `js/leaving.js` | The slip, the exit card and the golden library card |
+| `js/books.js` | Book details in both languages |
+| `js/offline/` | Copies of the pictures for opening the page by double-click |
+| `images/` | Textures and book covers |
+| `docs/` | Screenshots and video for this page |
+
+
+## Not finished yet
+
+- **Order** and **Borrow** are shown but do nothing yet. They need a database.
+- The visitor's name, chosen books and answers stay in their own browser. Nothing is sent anywhere.
+- The About and Contact sections still hold placeholder text.
+
+## License
+
+The source code is under the [MIT License](LICENSE). **That does not cover the book covers, the logo, the pictures or quoted book text.** The covers belong to their publishers and are here only to identify the books. See [NOTICE.md](NOTICE.md) before you reuse anything.

@@ -1,5 +1,5 @@
 /* হলের ভেতর চারদিকে তাকানো, আলমারির সামনে যাওয়া, বই সামনে এনে ঘুরিয়ে দেখা আর খুলে দুটো পাতা পড়া */
-window.makeBrowse=({V,R,hall,pics,M,sm,VU,ss,mix,stage,still,unwritten,calling})=>{
+window.makeBrowse=({desk,V,R,hall,pics,M,sm,VU,ss,mix,stage,still,unwritten,calling})=>{
 const {S,cam,bays,SW,SH,std}=hall,$=s=>document.querySelector(s),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),root=document.documentElement;
 const UP=new V.Vector3(0,1,0),X=new V.Vector3(1,0,0),PX=1000,PY=1775,K=SH/PY,lib=window.makeBook3D({V,R,hall,pics,M});
 
@@ -29,8 +29,12 @@ const setStamp=b=>{if(stamp){S.remove(stamp.m);stamp.m.geometry.dispose();stamp.
 
 /* ---- a book on its way out of the shelf ---- */
 let open=[],busy=0;
+/* the books the visitor takes along (js/leaving.js) leave their place on the shelf and gather on the table */
+const kept=k=>!!window.Leaving&&Leaving.has(k),places=k=>hall.cases.filter(b=>b.shelf===k.shelf&&b.spots).flatMap(b=>b.spots.filter(s=>s.k===k).map(s=>[b,s]));
+const settle=()=>{for(const k of window.BOOKS||[])if(k.was!==kept(k)&&(k.was||kept(k))){k.was=kept(k);if(!open.some(o=>o.k===k))for(const[b,s]of places(k))hall.hide(b,s.i,k.was)}desk&&desk.sync();busy=2};
+const toDesk=o=>{const p=desk&&desk.place(o.k);if(!p)return false;desk.wait(o.k,true);o.desk=true;o.p0=p.p;o.q0=p.q;o.H0=p.h;o.T0=p.h;return true};
 function build(b,s,k=s.k){const o=lib.make(k);Object.assign(o,{b,s,q:0,to:1,yaw:0,pitch:0,yv:0,pv:0,f:0,ft:0,p:0,pg:0,side:0});
- if(s.face){o.H0=s.H;o.T0=.05/o.t;o.q0=s.qb;o.p0=s.c.clone().add(new V.Vector3(-s.W/2,0,0).applyQuaternion(s.qb));o.gone=v=>hall.hide(b,s.i,v)}
+ if(s.face){o.H0=s.H;o.T0=.05/o.t;o.q0=s.qb;o.p0=s.c.clone().add(new V.Vector3(-s.W/2,0,0).applyQuaternion(s.qb));o.gone=v=>hall.hide(b,s.i,v||kept(k))}
  else{const w=(s.x1-s.x0)*K,hh=(s.y1-s.y0)*K;o.H0=s.h?w:hh;o.T0=Math.max(.04,s.h?hh:w)/o.t;const y=s.h?right(b):UP.clone(),x=b.n.clone().negate(),z=new V.Vector3().crossVectors(x,y);o.q0=new V.Quaternion().setFromRotationMatrix(new V.Matrix4().makeBasis(x,y,z));o.p0=at(b,(s.x0+s.x1)/2,(s.y0+s.y1)/2,.002);
   const gap=M(new V.PlaneGeometry(w,hh),sm(VU,'varying vec2 u;varying vec3 w;void main(){float e=smoothstep(0.,.12,u.x)*smoothstep(1.,.88,u.x);gl_FragColor=vec4(vec3(.012,.007,.005)*(.4+e*(1.-u.y)),1.);}'),0,0,0,S);gap.position.copy(at(b,(s.x0+s.x1)/2,(s.y0+s.y1)/2,.007));gap.lookAt(gap.position.clone().add(b.n));gap.renderOrder=.5;gap.visible=false;o.gone=v=>gap.visible=v;const kill=o.kill;o.kill=()=>{kill();S.remove(gap);gap.geometry.dispose();gap.material.dispose()}}
  S.add(o.g);o.g.visible=false;return o}
@@ -47,8 +51,8 @@ function sync(){const n=bay?book?book.ft?'open':'book':'shelf':'';stage.classLis
  else{const h=hover&&hover.s&&hover.s.k;name.textContent=h?tr(h.title):TEXT[LANG].shelf[bay.shelf];note.textContent=h?tr(h.author):UI(bay.list.length?'pickNote':'soon');L('prevShelf','nextShelf','hall')}}
 const fillCard=()=>{card.replaceChildren(window.bookCard(book.k,{read:openIt}));card.scrollTop=0};
 const goBay=b=>{if(!bay)lockY=scrollY;putBack();start(bay?1.1:1.5);bay=b;hover=null;setStamp(b);sync()};
-const putBack=()=>{if(book){book.to=0;book.ft=0;book.yaw%=Math.PI*2;book=null}};
-const take=s=>{if(book&&book.s===s)return;putBack();const old=open.find(o=>o.b===bay&&o.s===s);if(old){old.to=1;book=old;old.yaw=old.pitch=0}else{book=build(bay,s);open.push(book)}book.pg=0;hover=null;busy=2;fillCard();sync()};
+const putBack=()=>{if(book){book.to=0;book.ft=0;if(kept(book.k))toDesk(book);book.yaw%=Math.PI*2;book=null}};
+const take=s=>{if(book&&book.s===s)return;putBack();const old=open.find(o=>o.b===bay&&o.s===s&&!o.desk);if(old){old.to=1;book=old;old.yaw=old.pitch=0}else{book=build(bay,s);open.push(book)}book.pg=0;hover=null;busy=2;fillCard();sync()};
 const openIt=()=>{if(!book)return;book.drawPages();book.ft=1;book.pg=0;busy=2;sync();btn('next').focus({preventScroll:true})};
 const turn=d=>{if(!book||!book.ft)return;book.pg=clamp(book.pg+d,0,lastPage());busy=2;sync()};
 const leave=quick=>{if(!bay)return;putBack();bay=null;hover=null;look.y=look.ty=0;look.p=look.tp=0;start(quick?.01:1.3);if(quick){open.forEach(o=>{o.gone(false);o.kill()});open=[]}sync()};
@@ -87,9 +91,10 @@ addEventListener('keydown',e=>{if(!inHall()||document.querySelector('dialog[open
 const hiM=sm(VU,'varying vec2 u;varying vec3 w;uniform vec2 s;uniform float a;void main(){vec2 d=min(u,1.-u)*s;float e=min(d.x,d.y);gl_FragColor=vec4(vec3(1.,.68,.28)*(smoothstep(.0,.004,e)*(exp(-e*38.)*.55)+.05)*a,1.);}',{transparent:true,depthWrite:false,blending:V.AdditiveBlending},{s:{value:new V.Vector2(1,1)},a:{value:0}}),hi=M(new V.PlaneGeometry(1,1),hiM,0,0,0,S);hi.renderOrder=2;hi.visible=false;
 
 const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
-function shelfPose(b,ms){const v=2*Math.tan(cam.fov*Math.PI/360),d=Math.max(SH*1.25/v,SW*1.02/(v*cam.aspect));dp.copy(b.c).addScaledVector(b.n,d);dp.y+=SH*(hall.tall?-.01:.02);dp.addScaledVector(right(b),ms[0]*.35);m4.lookAt(dp,dp.clone().sub(b.n).addScaledVector(right(b),-ms[0]*.05),UP);dq.setFromRotationMatrix(m4)}
+function shelfPose(b,ms){const v=2*Math.tan(cam.fov*Math.PI/360),d=b.wall?Math.max(4.2/v,2.65/(v*cam.aspect)):Math.max(SH*1.25/v,SW*1.02/(v*cam.aspect));dp.copy(b.c).addScaledVector(b.n,d);if(b.wall)dp.y=2.92;else dp.y+=SH*(hall.tall?-.01:.02);dp.addScaledVector(right(b),ms[0]*.35);m4.lookAt(dp,dp.clone().sub(b.n).addScaledVector(right(b),-ms[0]*.05),UP);dq.setFromRotationMatrix(m4)}
 const tp=new V.Vector3(),tq=new V.Quaternion(),vf=new V.Vector3(),vo=new V.Vector3(),off=new V.Vector3(),HV=.5;
 const book6=unwritten(shown),call=calling(shown,build);
+if(window.Leaving){Leaving.on(k=>{if(book&&book.k===k&&bay){if(kept(k)){putBack();sync()}else fillCard()}settle()});settle()}
 return{call,relock(y){lockY=y},relang(){hall.relang();if(stamp)drawStamp(stamp);open.forEach(o=>o.redraw());call.relang();if(book)fillCard();sync();busy=2},get active(){return !!bay||k<1||open.length>0},get busy(){return busy>0||book6.busy||call.busy||k<1||open.some(o=>o.q!==o.to||o.busy||Math.abs(o.f-o.ft)>.001)||Math.abs(look.ty-look.y)>.001},look,goBay,take,leave,openIt,turn,bays,spots,state:()=>({bay:bay&&bay.i,shelf:bay&&bay.shelf,book:book&&book.k.id,open:book&&book.ft,pg:book&&book.pg,k,yaw:look.y}),screen(b,s){const p=at(b,s?(s.x0+s.x1)/2:500,s?(s.y0+s.y1)/2:900).project(cam),r=stage.getBoundingClientRect();return[(p.x+1)/2*r.width+r.left,(1-p.y)/2*r.height+r.top,p.z]},skip(){k=1;for(const o of open){o.q=o.to;o.f=o.ft;o.p=o.pg>0?1:0;o.side=o.pg===1?1:0}look.y=look.ty;look.p=look.tp},
  pose(nT,time,ms,now){const dt=time0?clamp((now-time0)/1000,0,.12):.016;time0=now;const dT=Math.abs(nT-T);T=nT;if(busy>0)busy--;$('#look').classList.toggle('off',!inHall()||!!bay);
   stage.classList.toggle('turned',!bay&&Math.abs(look.y)>.45);
@@ -107,7 +112,7 @@ return{call,relock(y){lockY=y},relang(){hall.relang();if(stamp)drawStamp(stamp);
   const nt=!(bay&&Math.abs(cam.position.z-hall.TZ)<3.2&&k>.45);hall.table.visible=nt;hall.rays.visible=!bay;
   // books on their way out, or back
   let rd=0;const v=2*Math.tan(cam.fov*Math.PI/360),ph=one(),as=cam.aspect,g1=still?1:1-Math.exp(-dt*10);
-  for(const o of open.slice()){o.q=still?o.to:clamp(o.q+(o.to?dt/1.7:-dt/1.2),0,1);if(!o.to&&o.q<=0){o.gone(false);o.kill();open.splice(open.indexOf(o),1);continue}
+  for(const o of open.slice()){o.q=still?o.to:clamp(o.q+(o.to?dt/1.7:-dt/1.2),0,1);if(!o.to&&o.q<=0){o.gone(false);if(o.desk)desk.wait(o.k,false);o.kill();open.splice(open.indexOf(o),1);continue}
    o.f=still?o.ft:clamp(o.f+(o.ft>o.f?dt/1.15:-dt/.8)*(o.ft===o.f?0:1),0,1);if(Math.abs(o.f-o.ft)<.012)o.f=o.ft;const pt=o.pg>0?1:0;o.p=still?pt:clamp(o.p+(pt>o.p?dt/.85:pt<o.p?-dt/.85:0),0,1);if(Math.abs(o.p-pt)<.012)o.p=pt;o.side+=((o.pg===1?1:0)-o.side)*g1;o.yv+=(o.yaw-o.yv)*g1;o.pv+=(o.pitch-o.pv)*g1;
    const q=o.q,a=ss(0,.3,q),m=ss(o.s.face?.05:.22,1,q),f=ease(o.f),w=o.W*HV;rd=Math.max(rd,m);o.g.visible=true;o.gone(q>.004);o.set(f,ease(o.p));
    // in the hand: beside its details, slowly swaying; or open in the middle
@@ -115,7 +120,7 @@ return{call,relock(y){lockY=y},relang(){hall.relang();if(stamp)drawStamp(stamp);
    const sway=still||down?0:Math.sin(time*.7)*.16*(1-f),yaw=(o.yv+.3+sway)*(1-f)+(1-m)*(o.s.face?-.9:0),pit=o.pv*(1-f)-.04;
    tq.copy(cam.quaternion).multiply(e1.setFromAxisAngle(X,pit)).multiply(e1.setFromAxisAngle(UP,yaw));
    vf.set(ph?0:-.225*v*da*as,(ph?.245:.035)*v*da,-da);off.set(w/2,0,0).applyAxisAngle(UP,yaw).applyAxisAngle(X,pit);vf.sub(off);vo.set(ph?w*(o.side-.5):0,(ph?.07:.045)*v*db,-db);tp.lerpVectors(vf,vo,f).applyMatrix4(cam.matrixWorld);
-   const sc=mix(o.H0,HV,m);o.g.scale.set(sc,sc,mix(o.T0,HV,m));o.g.position.copy(o.p0).addScaledVector(o.b.n,(o.s.face?.25:o.W*o.H0*1.05)*a).lerp(tp,m);o.g.position.y+=Math.sin(m*Math.PI)*.1;o.g.quaternion.slerpQuaternions(o.q0,tq,m)}
+   const sc=mix(o.H0,HV,m);o.g.scale.set(sc,sc,mix(o.T0,HV,m));o.g.position.copy(o.p0).addScaledVector(o.desk?UP:o.b.n,(o.s.face?.25:o.W*o.H0*1.05)*a).lerp(tp,m);o.g.position.y+=Math.sin(m*Math.PI)*.1;o.g.quaternion.slerpQuaternions(o.q0,tq,m)}
   // a soft light: on the chosen bookcase, then on the book
   const bl=bay?ease(k):0;book6.update(T,time,now);hall.dim=(1-.62*rd)*hall.hush;hall.hand=mix(3.4*bl,.95,rd);if(bay||rd){tp.set(ph?-.25:-.5,.42,.12).applyMatrix4(cam.matrixWorld);if(bay)hall.handPos.copy(bay.c).addScaledVector(bay.n,2.1).setY(bay.c.y+.5).lerp(tp,rd);else hall.handPos.copy(tp)}
   call.update(T,time);

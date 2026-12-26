@@ -12,7 +12,7 @@ const BV=[.5,.6469],BF=[.9615,.625],BD=11.76;
 
 /* ---- light: every wall lamp is one entry here, so any number of them stays cheap ---- */
 const lamps=[];for(let i=0;i<N;i+=2)for(const s of[-1,1])if(i)lamps.push({s,pos:[s*(X1-.4),3.35,Z0-i*SW],on:0});
-const DOOR=lamps.length,DESK=DOOR+1,HAND=DOOR+2,BOOK=DOOR+3,LAWS=DOOR+4,NL=DOOR+6,FL={value:new V.Vector2()}; // then the lamp over the door, the reading lamp, a soft light held near the open book, the unwritten book of scene 6, and the two law bookcases beside the door. FL = how far and how strongly its light has flooded the hall
+const DOOR=lamps.length,DESK=DOOR+1,HAND=DOOR+2,BOOK=DOOR+3,LAWS=DOOR+4,NL=DOOR+6,FL={value:new V.Vector2()}; // then the lamp over the door, the reading lamp, a soft light held near the open book, the unwritten book of scene 6, and the law books in the wall beside the door (these two light the books only). FL = how far and how strongly its light has flooded the hall
 const LW={value:Array.from({length:NL},()=>new V.Vector4())},LV={value:Array.from({length:NL},()=>new V.Vector4())},LC={value:Array.from({length:NL},()=>new V.Vector4())},LN={value:0},LB={value:new V.Vector3()},TINT=Array.from({length:NL},(_,i)=>new V.Color(i===HAND||i>=LAWS?'#fff0dc':i===BOOK?'#ffdba6':i===DESK?'#ffb866':'#ffbd78'));
 // only the lamps that can reach what is in view are sent to the graphics card (LN of them), which keeps the hall quick
 const lit=m=>{m.onBeforeCompile=s=>{s.uniforms.LV=LV;s.uniforms.LC=LC;s.uniforms.LN=LN;s.uniforms.LB=LB;s.uniforms.FL=FL;s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
@@ -38,7 +38,7 @@ void main(){if(w.z>${(FRONT-.02).toFixed(3)}&&cameraPosition.z>${(FRONT-.02).toF
  /* towards the door the second photograph takes over */
  float bd=w.z-${(FRONT-BD).toFixed(3)};vec2 bu=vec2(${BV[0]}-${BF[0]}*w.x/max(bd,.1),1.-${BV[1]}+${BF[1]}*(w.y-${EYE})/max(bd,.1)),bo=smoothstep(vec2(0.),vec2(.06),bu)*smoothstep(vec2(1.),vec2(.94),bu);
  float bm=smoothstep(${(FRONT-7).toFixed(2)},${(FRONT-2.9).toFixed(2)},w.z)*(w.z>${(FRONT-2.8).toFixed(2)}?1.:bo.x*bo.y);if(bm>0.){vec3 e=texture2D(bk,clamp(bu,.002,.998)).rgb;float l=max(e.r,max(e.g,e.b));e*=(1.-.7*smoothstep(.2,.9,l))*vec3(1.1,1.,.92);c=mix(c,e,bm);}
- vec3 a=vec3(1.15);for(int i=0;i<${NL};i++){vec3 q=w-L[i].xyz;a+=L[i].w*(i==${DESK}?vec3(1.1,.62,.27):vec3(.45,.4,.34))/(1.+dot(q,q)*(i==${DESK}?.3:.16));}
+ vec3 a=vec3(1.15);for(int i=0;i<${LAWS};i++){vec3 q=w-L[i].xyz;a+=L[i].w*(i==${DESK}?vec3(1.1,.62,.27):vec3(.45,.4,.34))/(1.+dot(q,q)*(i==${DESK}?.3:.16));}
  a+=vec3(7.,4.9,2.6)*FL.y*smoothstep(FL.x,FL.x-5.,distance(w,L[${BOOK}].xyz));c*=a;
  if(w.y<.01){
   /* flagstones, sharper than the photograph from close up */
@@ -64,9 +64,12 @@ bays.push({c:new V.Vector3(-3.12,SH/2+.02,ZE+.42),n:new V.Vector3(0,0,1),flip:fa
 // a bookcase belongs to the nearest subject on its side; the seven subject cases themselves show covers
 for(const b of bays){const m=MAIN.filter(q=>q[1]===b.side).sort((p,q)=>Math.abs(p[2]-b.col)-Math.abs(q[2]-b.col))[0];b.shelf=m[0];b.list=LIST[m[0]];b.main=!b.top&&m[2]===b.col&&b.n.z<.5&&b.list.length>0;b.shut=!b.top&&m[2]===b.col&&b.n.z<.5}
 
-/* আইনের বই: হলের দরজার দুই পাশে, দেয়ালের বাঁকা অংশে একটা করে আলমারি। বই দুই ভাগে ভাগ হয়ে বসে */
-const LAW=(window.BOOKS||[]).filter(k=>k.shelf==='law'),law=[];
-if(LAW.length)for(const s of[-1,1]){const h=Math.ceil(LAW.length/2),n=new V.Vector3(-s*2.8,0,-1.25).normalize(),b={c:new V.Vector3(s*4.125,SH/2+.02,Z0+1.3).addScaledVector(n,.22),n,flip:false,side:s,col:-1,top:0,shelf:'law',list:s<0?LAW.slice(0,h):LAW.slice(h),main:true,shut:true};bays.push(b);law.push(b)}
+/* আইনের বই: হলের দরজার দুই পাশে, দেয়ালের নিজের তাকেই (back ছবির তাক)। দুই পাশে দুই ভাগ।
+   ROWS = ছবির তাকগুলো দেয়ালে কোথায়: [দরজার কোণ থেকে শুরু, শেষ, শুরুতে উচ্চতা, শেষে উচ্চতা] মিটারে; back ছবি বদলালে মেলাতে হবে */
+const LAW=(window.BOOKS||[]).filter(k=>k.shelf==='law'),law=[],MID=1.635,ROWS={
+ '-1':[[.47,1.38,3.467,3.52],[1.78,2.8,3.55,3.667],[.47,1.38,2.687,2.687],[1.78,2.8,2.627,2.64],[.47,1.38,1.827,1.787],[1.78,2.8,1.753,1.70]],
+ '1':[[1.7,2.77,3.62,3.727],[.45,1.3,3.5,3.6],[1.7,2.77,2.667,2.68],[.45,1.3,2.653,2.653],[1.7,2.77,1.78,1.753],[.45,1.3,1.847,1.82]]};
+if(LAW.length)for(const s of[-1,1]){const h=Math.ceil(LAW.length/2),n=new V.Vector3(-s*2.8,0,-1.25).normalize(),L=Math.hypot(1.25,2.8),b={c:new V.Vector3(s*(3.5+1.25*MID/L),SH/2+.02,FRONT-2.8*MID/L),n,flip:false,side:s,col:-1,top:0,shelf:'law',list:s<0?LAW.slice(0,h):LAW.slice(h),main:true,shut:true,wall:true};bays.push(b);law.push(b)}
 
 {const q=new V.Quaternion(),m=new V.Matrix4(),one=new V.Vector3(1,1,1),zz=new V.Vector3(0,0,1),col=new V.Color();for(const f of[false,true]){const l=bays.filter(b=>b.flip===f&&!b.main),g=new V.PlaneGeometry(SW,SH),im=new V.InstancedMesh(f?flip(g):g,shM,l.length);l.forEach((b,i)=>{im.setMatrixAt(i,m.compose(b.c,q.setFromUnitVectors(zz,b.n),one));b.tint=new V.Color(.86+rnd()*.24,.84+rnd()*.2,.82+rnd()*.2);im.setColorAt(i,b.tint)});im.frustumCulled=false;S.add(im)}}
 const hit=new V.Group();S.add(hit);bays.forEach((b,i)=>{const m=M(new V.PlaneGeometry(SW,SH),new V.MeshBasicMaterial(),b.c.x,b.c.y,b.c.z,hit);m.lookAt(b.c.clone().add(b.n));m.userData.i=i;m.visible=false;b.i=i});
@@ -77,8 +80,6 @@ for(const s of[-1,1]){
  box(S,.75,.16,LEN,wood,s*(X1-.1),SH+.02,ZM);box(S,.05,.05,LEN,gold,s*(X1-.47),SH+.02,ZM);box(S,.07,.07,LEN,wood,s*(X1-.4),SH+.95,ZM);box(S,.8,.35,LEN,wood,s*(X1+.05),2*SH+.2,ZM);box(S,.95,.09,LEN,wood,s*(X1),2*SH+.41,ZM)}
 /* the bookcase beside the stairs */
 {const z=ZE+.42;for(const x of[-3.12-SW/2-.06,-3.12+SW/2+.06]){box(S,.16,SH+.1,.42,wood,x,SH/2+.05,z-.05);box(S,.26,.42,.5,wood,x,.21,z-.05)}box(S,SW+.5,.2,.62,wood,-3.12,SH+.12,z-.05);box(S,SW+.3,.05,.5,gold,-3.12,SH-.01,z-.04);box(S,SW,SH,.05,woodD,-3.12,SH/2,z-.2)}
-for(const b of law){const g=new V.Group();g.position.set(b.c.x,0,b.c.z);g.lookAt(b.c.x+b.n.x,0,b.c.z+b.n.z);S.add(g);for(const x of[-SW/2-.07,SW/2+.07]){box(g,.17,SH+.1,.44,wood,x,SH/2+.05,-.07);box(g,.27,.42,.52,wood,x,.21,-.07);box(g,.25,.2,.5,wood,x,SH-.3,-.07)}
- box(g,SW+.56,.2,.64,wood,0,SH+.12,-.07);box(g,SW+.66,.08,.74,wood,0,SH+.26,-.07);box(g,SW+.3,.05,.5,gold,0,SH-.01,-.06);box(g,SW+.1,.12,.4,wood,0,.06,-.04);box(g,SW,SH,.05,woodD,0,SH/2,-.22)}
 {const n=[],bal=new V.LatheGeometry([[.05,0],[.03,.1],[.065,.4],[.028,.75],[.05,.98]].map(p=>new V.Vector2(...p)),8);for(let z=Z0-.15;z>ZE;z-=.34)n.push([-X1+.4,z],[X1-.4,z]);
  const im=new V.InstancedMesh(bal,wood,n.length),m=new V.Matrix4(),q=new V.Quaternion(),k=new V.Vector3(.8,.86,.8);n.forEach((p,i)=>im.setMatrixAt(i,m.compose(new V.Vector3(p[0],SH+.08,p[1]),q,k)));im.frustumCulled=false;S.add(im)}
 /* wall lamps */
@@ -125,14 +126,18 @@ const dD=dust(230,.05,'#ffc668');dD.material.uniforms.lo.value.set(-4.2,.2,-22);
 
 /* ---- the seven subject bookcases: real shelves, every book with its cover to the front, a brass-lettered plate on top ---- */
 const cases=bays.filter(b=>b.main),named=bays.filter(b=>b.shut),hide=[];const plates=[];
-{const KP=SH/1775,q=new V.Quaternion(),m=new V.Matrix4(),p=new V.Vector3(),e=new V.Vector3(),tilt=new V.Quaternion().setFromAxisAngle(new V.Vector3(1,0,0),-.13),boards=[],trims=[],all=[];
+{const KP=SH/1775,q=new V.Quaternion(),m=new V.Matrix4(),p=new V.Vector3(),e=new V.Vector3(),tilt=new V.Quaternion().setFromAxisAngle(new V.Vector3(1,0,0),-.13),boards=[],trims=[],all=[],shade=[],shadeUv=[],e1=new V.Quaternion(),ax=new V.Vector3();
  for(const b of cases){const r=new V.Vector3().crossVectors(new V.Vector3(0,1,0),b.n);b.q=new V.Quaternion().setFromRotationMatrix(m.makeBasis(r,new V.Vector3(0,1,0),b.n));b.r=r;b.spots=[];
   const at=(x,y,z)=>new V.Vector3().copy(b.c).addScaledVector(r,x).setY(y).addScaledVector(b.n,z),put=(l,x,y,z,w,h,d)=>l.push([at(x,y,z),b.q,w,h,d]);
+  if(b.wall){const per=Math.ceil(b.list.length/6);b.list.forEach((k,i)=>{const o=ROWS[b.side][i/per|0],n=Math.min(per,b.list.length-(i/per|0)*per),f=(i%per+.5)/n,wide=(o[1]-o[0])/n,H=Math.min(.55,wide*.86/(k.ratio||.66)),W=H*(k.ratio||.66),a=b.side<0?f:1-f,s=mix(o[0],o[1],a),x=b.side*(MID-s),t=.04,lean=.07,
+    y=mix(o[2],o[3],a)+H/2*Math.cos(lean)+.004,c=at(x,y,.05),qb=b.q.clone().multiply(e1.setFromAxisAngle(ax.set(0,0,1),-b.side*Math.atan((o[3]-o[2])/(o[1]-o[0])))).multiply(e1.setFromAxisAngle(ax.set(1,0,0),-lean)),lx=x/KP+500,ly=887.5-(y-b.c.y)/KP;
+    b.spots.push({i,k,x0:lx-W/2/KP,x1:lx+W/2/KP,y0:ly-H/2/KP,y1:ly+H/2/KP,H,W,c,qb,face:true});all.push({b,k,c,qb,W,H,t,i});for(const[u,v]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const w=at(x+(u-.5)*(W+.2),y+(v-.5)*(H+.16),.012);shade.push(w.x,w.y,w.z);shadeUv.push(u,v)}});continue}
   put(boards,0,SH/2,-.15,SW,SH,.03,1);for(let i=0;i<5;i++){put(boards,0,.4+i*.83,-.02,SW-.1,.045,.26);put(trims,0,.4+i*.83,.115,SW-.12,.018,.012)}put(boards,0,.2,.07,SW-.1,.36,.05);put(boards,0,4.12,.03,SW-.1,.7,.05);
   const n=b.list.length,cols=Math.max(n<=12?3:5,Math.ceil(n/4)),pitch=(SW-.3)/cols;b.list.forEach((k,i)=>{const row=i/cols|0,inRow=Math.min(cols,n-row*cols),H=Math.min(.63,pitch*.88/(k.ratio||.66)),W=H*(k.ratio||.66),x=(i%cols-(inRow-1)/2)*pitch,y0=.4+(3-row)*.83+.024,y=y0+H/2*Math.cos(.13)+.004,t=.05;
    const c=at(x,y,.035),qb=b.q.clone().multiply(tilt),lx=x/KP+500,ly=887.5-(y-b.c.y)/KP;b.spots.push({i,k,x0:lx-W/2/KP,x1:lx+W/2/KP,y0:ly-H/2/KP,y1:ly+H/2/KP,H,W,c,qb,face:true});all.push({b,k,c,qb,W,H,t,i})})}
  const inst=(l,mat)=>{const im=new V.InstancedMesh(new V.BoxGeometry(1,1,1),mat,Math.max(1,l.length));l.forEach((a,i)=>im.setMatrixAt(i,m.compose(a[0],a[1],e.set(a[2],a[3],a[4]))));im.count=l.length;im.frustumCulled=false;S.add(im);return im};
  inst(boards,wood);inst(trims,gold);
+ if(shade.length){const g=new V.BufferGeometry();g.setAttribute('position',new V.Float32BufferAttribute(shade,3));g.setAttribute('uv',new V.Float32BufferAttribute(shadeUv,2));const m=M(g,sm(VU,'varying vec2 u;varying vec3 w;void main(){vec2 p=abs(u-.5)*2.;gl_FragColor=vec4(0.,0.,0.,.75*smoothstep(1.,.6,p.x)*smoothstep(1.,.7,p.y));}',{transparent:true,depthWrite:false,side:V.DoubleSide}),0,0,0,S);m.frustumCulled=false;m.renderOrder=1}
  const body=inst(all.map(a=>[a.c,a.qb,a.W,a.H,a.t]),std({color:'#ffffff',roughness:.7})),col=new V.Color();all.forEach((a,i)=>body.setColorAt(i,col.set(a.k.color||'#5a3a22')));
  for(const b of cases){const im=pics['atlas-'+b.shelf],l=all.filter(a=>a.b===b),pos=[],uv=[],nor=[],ix=[];let map=null,rows=1;
   if(im){rows=im.height/(im.width/5*1.5);let src=im;if(Math.min(innerWidth,innerHeight)<600){src=document.createElement('canvas');src.width=im.width*.5|0;src.height=im.height*.5|0;src.getContext('2d').drawImage(im,0,0,src.width,src.height)}map=tex(src)}
@@ -141,8 +146,8 @@ const cases=bays.filter(b=>b.main),named=bays.filter(b=>b.shut),hide=[];const pl
   b.fronts=M(g,std(map?{map,color:'#8f8f8f',emissiveMap:map,emissive:'#ffdfb0',emissiveIntensity:.16,roughness:.6}:{color:'#5a3a22'}),0,0,0,S);b.fronts.frustumCulled=false;b.ix=ix.slice()}
  // a book that has been taken out leaves its place empty
  hide.push((b,i,v)=>{const a=all.findIndex(q=>q.b===b&&q.i===i),o=all[a],z=v?0:1;body.setMatrixAt(a,m.compose(o.c,o.qb,e.set(o.W*z,o.H*z,o.t*z)));body.instanceMatrix.needsUpdate=true;const ia=b.fronts.geometry.index;for(let k=0;k<6;k++)ia.setX(i*6+k,v?i*4:b.ix[i*6+k]);ia.needsUpdate=true});
- for(const b of named){const a=document.createElement('canvas');a.width=1024;a.height=230;const t=new V.CanvasTexture(a);t.encoding=V.sRGBEncoding;t.anisotropy=8;const r=new V.Vector3().crossVectors(new V.Vector3(0,1,0),b.n),o=M(new V.PlaneGeometry(1.78,.4),std({map:t,emissiveMap:t,emissive:'#ffffff',emissiveIntensity:.5,roughness:.4}),0,0,0,S);o.quaternion.setFromRotationMatrix(m.makeBasis(r,new V.Vector3(0,1,0),b.n));o.position.copy(b.c).setY(4.12).addScaledVector(b.n,.062);
-  plates.push(()=>{const c=a.getContext('2d'),g=c.createLinearGradient(0,0,0,230);g.addColorStop(0,'#24160c');g.addColorStop(1,'#120a05');c.fillStyle=g;c.fillRect(0,0,1024,230);c.strokeStyle='#d9a548';c.lineWidth=8;c.strokeRect(14,14,996,202);c.lineWidth=2;c.strokeRect(30,30,964,170);c.fillStyle='#f3cd7c';c.textAlign='center';let f=106;do c.font=`600 ${f-=4}px "Noto Serif Bengali",serif`;while(c.measureText(TEXT[LANG].shelf[b.shelf]).width>900);c.fillText(TEXT[LANG].shelf[b.shelf],512,115+f*.33);t.needsUpdate=true})}
+ for(const b of named){const a=document.createElement('canvas'),HT=b.wall?512:230;a.width=1024;a.height=HT;const t=new V.CanvasTexture(a);t.encoding=V.sRGBEncoding;t.anisotropy=8;const r=new V.Vector3().crossVectors(new V.Vector3(0,1,0),b.n),o=M(b.wall?new V.PlaneGeometry(.34,.17):new V.PlaneGeometry(1.78,.4),std({map:t,emissiveMap:t,emissive:'#ffffff',emissiveIntensity:.5,roughness:.4}),0,0,0,S);o.quaternion.setFromRotationMatrix(m.makeBasis(r,new V.Vector3(0,1,0),b.n));o.position.copy(b.c).setY(b.wall?3.05:4.12).addScaledVector(b.n,b.wall?.02:.062);if(b.wall)o.position.addScaledVector(r,b.side<0?-.055:.1);
+  plates.push(()=>{const c=a.getContext('2d'),g=c.createLinearGradient(0,0,0,HT);g.addColorStop(0,'#24160c');g.addColorStop(1,'#120a05');c.fillStyle=g;c.fillRect(0,0,1024,HT);c.strokeStyle='#d9a548';c.lineWidth=8;c.strokeRect(14,14,996,HT-28);c.lineWidth=2;c.strokeRect(30,30,964,HT-60);c.fillStyle='#f3cd7c';c.textAlign='center';let f=b.wall?300:106;do c.font=`600 ${f-=4}px "Noto Serif Bengali",serif`;while(c.measureText(TEXT[LANG].shelf[b.shelf]).width>900);c.fillText(TEXT[LANG].shelf[b.shelf],512,HT/2+f*.33);t.needsUpdate=true})}
  plates.forEach(f=>f())}
 let tall=false;const v3=new V.Vector3(),me0=new V.Matrix4();
 const hall={cases,hide:(...a)=>hide[0](...a),relang(){plates.forEach(f=>f())},S,cam,bays,hit,SW,SH,lit,std,env,shT,ladders,table,rays,HAND,TZ,Z0,get tall(){return tall},hand:0,dim:1,handPos:new V.Vector3(),bookOn:0,flood:0,hush:1,bookPos:new V.Vector3(),
@@ -153,12 +158,14 @@ const hall={cases,hide:(...a)=>hide[0](...a),relang(){plates.forEach(f=>f())},S,
   cam.fov=tall?64:52;
   const c=key3(T,[[13.2,[0,2.9,9],[0,4.1,-10]],[14.4,[0,2.6,2.4],[0,3.7,-20]],[15.4,[0,2.45,-2.6],[0,3.3,-22]],[16.9,[0,tall?3.1:2.9,tall?-10.4:-11.6],[0,tall?1.1:1.35,TZ]],
    // scene 6: past the table to the bookcase beside the stairs, and at the very end a few steps back
-   [18.75,[-3,2.35,-19.6],[-3.12,2.3,-23]],[24.8,[-3.05,2.35,-19.75],[-3.12,2.3,-23]],[25.7,[-1.75,2.65,-17.7],[-3.55,2.85,-23.3]],[26.8,[-2.75,2.4,-18.9],[-3.12,2.35,-23]],[29,[-2.95,2.4,-19.1],[-3.12,2.35,-23]],[32.9,[-2.95,2.35,-19.3],[-3.12,2.3,-23]],[34.3,[-3.02,2.4,-20.5],[-3.07,2.38,-23]],[35.7,[-3.02,2.4,-20.9],[-3.07,2.38,-23]]]),end=ss(16,17,T);
+   [18.75,[-3,2.35,-19.6],[-3.12,2.3,-23]],[24.8,[-3.05,2.35,-19.75],[-3.12,2.3,-23]],[25.7,[-1.75,2.65,-17.7],[-3.55,2.85,-23.3]],[26.8,[-2.75,2.4,-18.9],[-3.12,2.35,-23]],[29,[-2.95,2.4,-19.1],[-3.12,2.35,-23]],[32.5,[-2.95,2.35,-19.3],[-3.12,2.3,-23]],[33.4,[-1.75,2.7,-16.6],[-1.5,1.7,-20.2]],
+   // back at the table, where the card lies
+   [34.4,tall?[-.02,3.25,-13.75]:[-.2,2.62,-14.25],tall?[-.1,.75,TZ+.15]:[-.48,.98,TZ+.1]],[35.7,tall?[-.02,3.15,-13.95]:[-.2,2.55,-14.4],tall?[-.1,.8,TZ+.15]:[-.48,1,TZ+.1]]]),end=ss(16,17,T);
   cam.position.set(c[0][0]+ms[0]*(.5-.3*end),c[0][1]-ms[1]*.3*(1-end),c[0][2]);cam.lookAt(c[1][0]+ms[0]*.3*(1-end),c[1][1],c[1][2])},
  // lamps wake one after another, a little ahead of the visitor
  light(T,time,z){
   lamps.forEach((l,i)=>{const a=ss(-l.pos[2]-13-(l.s>0?0:.8),-l.pos[2]-10-(l.s>0?0:.8),Math.max(-Math.min(z,14.5),T>17.1?mix(11,16,ss(17.1,18.5,T)):-99))*(.93+.07*Math.sin(time*(5+i%3)+i*2.1))*hall.dim;on[i]=a*.8;l.m.color.setRGB(.12+4.2*a,.09+2.5*a,.06+1.1*a);LW.value[i].set(...l.pos,5.*a)});
   const dr=(.95+.05*Math.sin(time*4))*hall.dim;on[DOOR]=on[HAND]=on[HAND+1]=dr*.8;LW.value[DOOR].set(0,6.9,FRONT-1,6*dr);
-  const d=ss(15.2,16.2,T)*(.95+.05*Math.sin(time*6))*hall.dim*(1-.6*ss(17.8,18.6,T));on[DESK]=d*.7;table.userData.bulb.material.color.setRGB(.2+5*d,.15+3*d,.1+1.3*d);LW.value[DESK].set(deskL.x,deskL.y,deskL.z,1.7*d);FL.value.set(1+36*hall.flood,.85*hall.flood);law.forEach((b,i)=>LW.value[LAWS+i].set(b.c.x+b.n.x*1.7,3.3,b.c.z+b.n.z*1.7,2.6*dr));LW.value[BOOK].set(hall.bookPos.x,hall.bookPos.y,hall.bookPos.z,1.*hall.bookOn);LW.value[HAND].set(hall.handPos.x,hall.handPos.y,hall.handPos.z,hall.hand);onA.needsUpdate=true;
+  const d=ss(15.2,16.2,T)*(.95+.05*Math.sin(time*6))*hall.dim*(1-.6*ss(17.8,18.6,T)*(1-ss(33,34.2,T)));on[DESK]=d*.7;table.userData.bulb.material.color.setRGB(.2+5*d,.15+3*d,.1+1.3*d);LW.value[DESK].set(deskL.x,deskL.y,deskL.z,1.7*d);FL.value.set(1+36*hall.flood,.85*hall.flood);law.forEach((b,i)=>LW.value[LAWS+i].set(b.c.x+b.n.x*1.7,3.3,b.c.z+b.n.z*1.7,1.1*dr));LW.value[BOOK].set(hall.bookPos.x,hall.bookPos.y,hall.bookPos.z,1.*hall.bookOn);LW.value[HAND].set(hall.handPos.x,hall.handPos.y,hall.handPos.z,hall.hand);onA.needsUpdate=true;
   cam.updateMatrixWorld();me0.copy(cam.matrixWorld).invert();let n=0;for(let i=0;i<NL;i++){const l=LW.value[i];v3.set(l.x,l.y,l.z).applyMatrix4(me0);if(i===BOOK)LB.value.copy(v3);if(l.w<=.001||v3.z>9.5)continue;LV.value[n].set(v3.x,v3.y,v3.z,l.w);LC.value[n++].set(TINT[i].r,TINT[i].g,TINT[i].b,i<DOOR?.8:.25)}LN.value=n;}};
 return hall};

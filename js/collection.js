@@ -19,7 +19,7 @@ window.bookCard=(k,{read})=>{const f=el('div','bcard'),line=el('dl');f.append(el
  const y=k.year==null?'':k.year>=1500?digits(k.year):UI('about2')+(k.year>0?digits(k.year):LANG==='bn'?UI('bce')+digits(-k.year):digits(-k.year)+UI('bce'));
  for(const[a,b]of[[k.year<1500?'written':'year',y],['country',tr(k.countryName)],['language',tr(k.lang)],['genre',tr(k.genre)],['publisher',tr(k.publisher)],['pageCount',k.pageCount?digits(k.pageCount):'']])if(b)line.append(el('dt','',UI(a)),el('dd','',b));
  f.append(line,el('p','about',tr(k.about)));if(tr(k.fact)){const q=el('div','fact');q.append(el('b','',UI('fact')),el('p','',tr(k.fact)));f.append(q)}const m=map(k);if(m)f.append(m);
- const act=el('div','act'),say=el('p','say-so');say.setAttribute('role','status');const no=()=>say.textContent=UI('notYet');act.append(btn('btn',UI('read'),read),btn('line',UI('order'),no),btn('line',UI('borrow'),no));f.insertBefore(act,line.nextSibling.nextSibling);f.insertBefore(say,act.nextSibling);[...f.children].forEach((e,i)=>e.style.setProperty('--i',i));return f};
+ const act=el('div','act'),say=el('p','say-so');say.setAttribute('role','status');const no=()=>say.textContent=UI('notYet');const keep=btn('line keep','',()=>{const r=Leaving.toggle(k);say.textContent=r===false?UI('slipFull'):'';mark()}),mark=()=>{const on=Leaving.has(k);keep.textContent=UI(on?'unkeep':'keep');keep.setAttribute('aria-pressed',on)};mark();act.append(keep,btn('btn',UI('read'),read),btn('line',UI('order'),no),btn('line',UI('borrow'),no));f.insertBefore(act,line.nextSibling.nextSibling);f.insertBefore(say,act.nextSibling);[...f.children].forEach((e,i)=>e.style.setProperty('--i',i));return f};
 
 /* ---- list ---- */
 const grid=$('#grid'),chips=$('#chips'),more=$('#g-more');let filter=all[0]?SH.find(s=>all.some(k=>k.shelf===s)):'',limit=40;
@@ -38,5 +38,6 @@ const page=()=>{const lock=at>1,p=el('div','leaf'+(lock?' shut':'')),bar=el('div
  const say=el('p','say-so'),n=()=>say.textContent=UI('notYet');bar.append(btn('line',UI('details'),info));const b=btn('line',UI('prevPage'),()=>{at--;page()});b.disabled=at===0;bar.append(b);if(lock)bar.append(btn('btn',UI('order'),n),btn('line',UI('borrow'),n));else bar.append(btn('btn',UI('nextPage'),()=>{at++;page()}));body.className='reading-now';body.replaceChildren(no,p,bar,say)};
 window.openBook=k=>{now=k;info();if(!D.open)D.showModal();D.scrollTop=0};
 $('#detail .x').onclick=()=>D.close();D.onclick=e=>{if(e.target===D)D.close()};
+Leaving.on(()=>{if(D.open&&at<0){const b=body.querySelector('.keep');if(b){const on=Leaving.has(now);b.textContent=UI(on?'unkeep':'keep');b.setAttribute('aria-pressed',on)}}});
 onLang.push(()=>{draw();ask();if(D.open)at<0?info():page()});
 }

@@ -2,7 +2,7 @@
    বই বন্ধ হয়, মলাটে তার নাম ফোটে, আর তাকের বাকি বইগুলো কাঁপতে শুরু করে।
    লেখা বদলাতে js/story.js-এর UNWRITTEN। সময়: নিচের AT, স্ক্রলের পর্দা-মাপে। */
 window.makeUnwritten=({V,R,hall,pics,M,sm,VU,GN,ss,mix,still,stage,go,slots})=>{
-const AT={hint:[15.6,16.7],wake:[17.2,17.9],out:[18.9,19.6],open:[19.6,20.1],turn1:[20.6,21],write:21,pass:[21.9,22.2],turn2:[22.2,22.7],line:[22.7,23.4],shut:[23.6,24.2],name:[24.2,24.8],burst:[24.8,25.5],calm:[25.95,26.75],away:[26.05,26.75],rise:[32.1,32.85],shelve:[33,34]};
+const AT={hint:[15.6,16.7],wake:[17.2,17.9],out:[18.9,19.6],open:[19.6,20.1],turn1:[20.6,21],write:21,pass:[21.9,22.2],turn2:[22.2,22.7],line:[22.7,23.4],shut:[23.6,24.2],name:[24.2,24.8],burst:[24.8,25.5],calm:[25.95,26.75],away:[26.05,26.75],rise:[32.1,32.85],shelve:[33.4,34.35]};
 const X=new V.Vector3(),$=q=>document.querySelector(q),root=document.documentElement,{S,std}=hall,H=.47,W=.345,t=.1,cT=.008,T2=t/2,Wp=W-H*.03,Hp=H*.95,SEG=26,LEAF=2,F='"Noto Serif Bengali",serif',U=new Proxy({},{get:(_,k)=>UNWRITTEN[k]});
 const dip=(T2-cT)*.7,surf=x=>-dip*Math.exp(-Math.abs(x)/(Wp*.08)),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),k=(a,T)=>ss(a[0],a[1],T),lin=(a,T)=>clamp((T-a[0])/(a[1]-a[0]));
 
@@ -43,6 +43,8 @@ const bay=hall.bays.find(b=>b.n.z>.5),K=hall.SH/1775,PX=[528,859],P0=bay.c.clone
 hall.blank={bay,x0:PX[0]-26,x1:PX[0]+26,y0:PX[1]-95,y1:PX[1]+95};
 M(new V.PlaneGeometry(.125,.49),new V.MeshBasicMaterial({color:'#050302'}),P0.x,P0.y,bay.c.z+.004,S);
 
+// where it stays at the end: lying on the table, the name facing the visitor
+let P1=P0,Q1=Q0;{const m=hall.table.matrixWorld,q=new V.Quaternion().setFromRotationMatrix(hall.table.matrixWorld).multiply(new V.Quaternion().setFromAxisAngle(new V.Vector3(0,1,0),-.18)).multiply(new V.Quaternion().setFromAxisAngle(new V.Vector3(1,0,0),-Math.PI/2));P1=new V.Vector3(-.36,.986,.35).applyMatrix4(m);P1.y+=T2;Q1=q}
 /* ---- glow and sparks ---- */
 const add={transparent:true,depthWrite:false,blending:V.AdditiveBlending};
 const aura=M(new V.PlaneGeometry(1,1),sm(VU,GN+`varying vec2 u;varying vec3 w;uniform float g;void main(){vec2 p=(u-.5)*2.;float r=length(p),a=atan(p.y,p.x),y=.55+.9*vn(vec2(a*5.+t*.12,t*.05+3.))*vn(vec2(a*11.-t*.09,7.));gl_FragColor=vec4(vec3(1.,.68,.3)*g*(exp(-r*r*16.)*.4+exp(-r*4.2)*.28*y)*smoothstep(1.,.55,r),1.);}`,{...add,depthTest:false},{g:{value:0}}),0,0,0,S);aura.renderOrder=2;
@@ -91,18 +93,18 @@ return{AT,take:fetch,relang(){for(const t of[p1,p2]){const c=t.image.getContext(
  const au=lin(AT.turn1,T)+lin(AT.turn2,T);if(au>n)n=Math.ceil(au);if(!(grab&&moved))pos=still?n:pos<n?Math.min(n,pos+dt/.9):Math.max(n,pos-dt/.9);pos=Math.max(pos,au);
  bar.classList.toggle('off',flat()||T<20||T>21||n>0);form.classList.toggle('off',flat()||T<20.9||T>AT.pass[0]||done||pos<.9);
  const hint=ss(AT.hint[0],AT.hint[0]+.35,T)*(1-ss(AT.hint[1]-.4,AT.hint[1],T)),w=k(AT.wake,T),q=k(AT.out,T)*(1-lin(AT.shelve,T)),a=ss(0,.3,q),m=ss(.3,1,q),sh=k(AT.shut,T),o=k(AT.open,T)*(1-sh),bu=k(AT.burst,T)*(1-k(AT.calm,T)),away=k(AT.away,T)*(1-k(AT.rise,T)),home=k(AT.shelve,T),warm=ss(26,26.8,T),pulse=still?1:.9+.1*Math.sin(time*2.4);
- // held in front of the visitor; at the very end it drifts back towards its shelf
+ // held in front of the visitor; at the very end it is laid on the table
  const cam=hall.cam,v=2*Math.tan(cam.fov*Math.PI/360),one=cam.aspect<.95,open=k(AT.open,T)*(1-sh),d0=Math.max(H/(.56*v),W/(.6*v*cam.aspect)),d1=one?W/(.88*v*cam.aspect):Math.max(H/(.53*v),W*2/(.8*v*cam.aspect)),d=mix(d0,d1,open)+W*.9*Math.pow(Math.sin(Math.PI*o),1.5);
  cam.updateMatrixWorld();tp.set(W*(one?-.5:mix(-.5,0,o)),v*d*(one?.1:mix(.07,.115,o))+(still?0:Math.sin(time*.9)*.004),-d).applyMatrix4(cam.matrixWorld);tq.copy(cam.quaternion).multiply(e1.setFromAxisAngle(X.set(1,0,0),-.05));
  if(bu>0){X.set(-W/2,0,0).applyQuaternion(cam.quaternion).add(P2);tp.lerp(X,bu)}
  if(away>0){X.set(0,-v*d*1.25*away,0).applyQuaternion(cam.quaternion);tp.add(X)}g.visible=away<.99;const sm1=T>24.6?spN:spT;if(spine.map!==sm1)spine.map=spine.emissiveMap=sm1
- g.position.copy(P0);g.position.z+=W*1.05*a+.02*w;g.position.lerp(tp,m);g.position.y+=Math.sin(m*Math.PI)*.08;g.quaternion.slerpQuaternions(Q0,tq,m);
+ const end=T>30;g.position.copy(end?P1:P0);if(end)g.position.y+=.25*a;else g.position.z+=W*1.05*a+.02*w;g.position.lerp(tp,m);g.position.y+=Math.sin(m*Math.PI)*.08;g.quaternion.slerpQuaternions(end?Q1:Q0,tq,m);
  L.rotation.y=Math.PI*(1-o)+.07*o;Rt.rotation.y=-.07*o;sp.rotation.y=-Math.PI/2*o;sp.position.set(0,0,-T2*o);
  // only the leaves that can be seen are drawn
  const k0=Math.floor(pos+1e-6);L.page.visible=k0<2;Rt.page.visible=k0>=1;leaves.forEach((f,i)=>{const p=ss(0,1,clamp(pos-i)),vis=o>.02&&i>=k0-1&&i<=k0+(pos>k0?1:0);bend(f.p,p,.0028+(p<.5?LEAF-i:i+1)*.0004);for(const x of f.all){x.visible=vis;x.rotation.y=mix(Rt.rotation.y,L.rotation.y,p)}});
  dreamM.uniforms.r.value=ss(0,1,dreamR);if(!dreamR)leaves[1].all[2].visible=false;const lr=k(AT.line,T),nr=k(AT.name,T);lineM.uniforms.r.value=lr;inkL.visible=lr>0&&Rt.page.visible;nameM.uniforms.r.value=nr;nm.visible=nr>0;
- const glow=Math.max(hint*.55,w*(.6+.4*o)*pulse*(1+bu));edge.emissiveIntensity=(Math.max(hint,w)*.8*(1-o)+bu*1.6)*pulse;face.emissiveIntensity=.12+.25*w+.35*bu;spine.emissiveIntensity=.12+Math.max(hint*.9,w*1.1*pulse);for(const x of pages)x.emissiveIntensity=o*.1*pulse;
- X.set(W/2*(1-o),0,0).applyQuaternion(g.quaternion).add(g.position);C.value.copy(X);aura.position.copy(X);aura.quaternion.copy(cam.quaternion);aura.scale.setScalar(mix(mix(2.2,1.5,w),d*v*1.5,m)*(1+1.2*bu));aura.material.uniforms.g.value=glow*mix(1,.8,m);aura.material.uniforms.g.value*=(1-away)*(1-.55*home);aura.visible=glow>.003&&away<.99;
- spM.uniforms.g.value=Math.min(1,w*(.35+.5*m)+hint*.3)*(1-.75*away);spM.uniforms.e.value=bu;sparks.visible=w>0||hint>0;
+ const glow=Math.max(hint*.55,w*(.6+.4*o)*pulse*(1+bu));edge.emissiveIntensity=(Math.max(hint,w)*.8*(1-o)+bu*1.6)*pulse;face.emissiveIntensity=.12+.25*w*(1-.8*home)+.35*bu;spine.emissiveIntensity=.12+Math.max(hint*.9,w*1.1*pulse);for(const x of pages)x.emissiveIntensity=o*.1*pulse;
+ X.set(W/2*(1-o),0,0).applyQuaternion(g.quaternion).add(g.position);C.value.copy(X);aura.position.copy(X);aura.quaternion.copy(cam.quaternion);aura.scale.setScalar(mix(mix(2.2,1.5,w),d*v*1.5,m)*(1+1.2*bu));aura.material.uniforms.g.value=glow*mix(1,.8,m);aura.material.uniforms.g.value*=(1-away)*(1-.88*home);aura.visible=glow>.003&&away<.99;
+ spM.uniforms.g.value=Math.min(1,w*(.35+.5*m)+hint*.3)*(1-.75*away)*(1-.85*home);spM.uniforms.e.value=bu;sparks.visible=w>0||hint>0;
  const hum=Math.max(bu,.34*ss(26.7,27,T)*(1-ss(27.6,27.9,T)));Q.value=hum;live.visible=hum>0;live.material.userData.tm.value=still?0:time;live.material.emissiveIntensity=hum*(.55+.12*Math.sin(time*3.1));
- hall.bookOn=(w*.35+m*.65+hint*.2)*pulse*mix(.35,1,m)*(1-.52*o)*(1+.8*bu)*(1-away)*(T>31?.55:1);hall.flood=Math.max(bu,.42*warm);hall.hush=1-.55*ss(17.5,18.5,T)*(1-Math.max(bu,.7*warm));hall.bookPos.copy(X);X.set(.12*o,.16,.5).applyQuaternion(cam.quaternion);hall.bookPos.add(X)}}};
+ hall.bookOn=(w*.35+m*.65+hint*.2)*pulse*mix(.35,1,m)*(1-.52*o)*(1+.8*bu)*(1-away)*(T>31?mix(.55,.3,home):1);hall.flood=Math.max(bu,.42*warm);hall.hush=1-.55*ss(17.5,18.5,T)*(1-Math.max(bu,.7*warm,home));hall.bookPos.copy(X);X.set(.12*o,.16,.5).applyQuaternion(cam.quaternion);hall.bookPos.add(X)}}};

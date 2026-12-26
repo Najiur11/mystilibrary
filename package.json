@@ -1,6 +1,8 @@
 {
   "name": "mystilibrary",
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "description": "A 3D story website set in a library that opens only at night, in Bangla and English.",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "scripts": { "start": "npx --yes serve ." }
 }

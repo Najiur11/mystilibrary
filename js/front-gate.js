@@ -48,13 +48,27 @@
     // the doorway at the far end: first the picture of the hall, then a clear opening with the real hall behind it
     const clear = { value: 0 }, view = D.part.HallPicture; let seen = [view]; if (!view.isMesh) { seen = []; view.traverse(o => o.isMesh && seen.push(o)); }
     for (const o of seen) { const m = o.material = o.material.clone(); m.blending = THREE.NoBlending; m.onBeforeCompile = s => { s.uniforms.clear1 = clear; s.fragmentShader = 'uniform float clear1;' + s.fragmentShader.replace(/}\s*$/, 'gl_FragColor *= 1. - clear1; }'); }; }
+    // each lit window can go dark on its own: from the wings inwards, and one stays lit
+    const panes = []; D.group.traverse(o => { if (o.isMesh && o.material === D.mats.Room) panes.push(o); });
+    let slept = 0; const wins = []; for (const o of panes) {
+      const g = o.geometry, p = g.attributes.position, n = p.count, ix = g.index; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+      o.material = o.material.clone(); o.material.vertexColors = true; o.updateWorldMatrix(true, false);
+      const own = [...Array(n).keys()], top = i => own[i] === i ? i : (own[i] = top(own[i])), sets = {}, v = new THREE.Vector3(), many = ix ? ix.count : n, id = i => ix ? ix.getX(i) : i;
+      for (let i = 0; i < many; i += 3) { own[top(id(i))] = top(id(i + 1)); own[top(id(i + 2))] = top(id(i + 1)); }
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); const w = sets[top(i)] ||= { x: 0, y: 0, i: [], g }; w.x += v.x; w.y += v.y; w.i.push(i); }
+      for (const w of Object.values(sets)) { w.x /= w.i.length; w.y /= w.i.length; wins.push(w); }
+    }
+    wins.sort((a, b) => b.y - a.y); const lone = wins.shift(); // the little window under the roof is the visitor's
+    wins.sort((a, b) => Math.abs(b.x) - Math.abs(a.x) || a.y - b.y || a.x - b.x);
+    const sleepTo = k => { if (k === slept) return; slept = k; wins.forEach((w, j) => { const a = 1 - .97 * smooth((k * (wins.length + 1.5) - j) / 1.5), c = w.g.attributes.color; for (const i of w.i) c.setXYZ(i, a, a, a); c.needsUpdate = true; }); };
     const look = { yaw: 0, pitch: 0 }; let night = -1, bolt = 0, wet = !!D.mirror;
     return {
       scene, camera, door: D, plain() { wet = false; }, // without the reflection on the wet stones, for slow machines
-      /* T: where on the path, yaw / pitch: the visitor looking around, night: 0 moon .. 1 rain, hall: is the real hall running behind this picture, open: how far the doors stand open (else the path decides) */
-      set({ T, yaw = 0, pitch = 0, wall = 0, night: n = 0, aspect, still, hall, open }) {
+      /* T: where on the path, yaw / pitch: the visitor looking around, night: 0 moon .. 1 rain, hall: is the real hall running behind this picture, open: how far the doors stand open (else the path decides), sleep: how many of the windows have gone dark */
+      set({ T, yaw = 0, pitch = 0, wall = 0, night: n = 0, aspect, still, hall, open, sleep = 0 }) {
         if (n !== night) D.setNight(night = n);
         const s = wall % 17, f = still || n < .9 ? 0 : .5 * Math.exp(-s * 3.2) * Math.min(1, s * 9); if (f > .004 || bolt) D.flash(bolt = f > .004 ? f : 0); // far lightning, now and then, soft
+        sleepTo(sleep);
         D.setOpen(open ?? ramp(10.15, 11.25, T)); if (!still) D.flicker(wall); clear.value = hall ? ramp(9.8, 10.15, T) : 0;
         camera.aspect = aspect; look.yaw = yaw; look.pitch = pitch; window.GatePath.pose(camera, T, look);
         if (D.mirror) D.mirror.visible = wet && camera.position.z > 1.2;

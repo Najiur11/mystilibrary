@@ -102,6 +102,7 @@
     $('#f-turn span').textContent = close ? t.far : t.near;
     $('#f-skip').textContent = clock >= AT.end ? t.again : t.skip;
   }
+  window.NIGHT = { get now() { return world ? 1 : 0; }, choose }; // js/leaving.js
   $('.brand').onclick = replay;
   $('#f-begin').onclick = () => go(1);
   function choose(w) {
@@ -265,16 +266,16 @@
 
   // the 3D entrance: fades in exactly over the picture, then we walk up, the doors open and we go in
   let through = false, closing = false;
-  // the end of the story: the doors close again and we step back until the whole library stands in the chosen night
+  // the end of the story: the doors swing almost shut and we step back until the whole library stands in the chosen night
   function farewell(wall) {
-    const t = T(), back = ease(span(t, 35, 37.7));
-    porch.set({ T: mix(10.5, 9, back), yaw: window.gateLook.yaw, pitch: window.gateLook.pitch, wall, night: mood, aspect: camera.aspect, still: calm, hall: false, open: .55 * (1 - ease(span(t, 35.2, 36.6))) });
-    R.clearDepth(); porch.paint(); if (mood > .01) nights.drops(R, mood);
+    const t = T(), back = ease(span(t, END, 38.4)), k = ease(span(t, 36.7, 38.5)), wet = mood * (1 - k); // the rain stops and the moon comes out; on a moonlit night the windows go dark, one by one
+    porch.set({ T: mix(10.5, 9, back), yaw: window.gateLook.yaw, pitch: window.gateLook.pitch, wall, night: wet, aspect: camera.aspect, still: calm, hall: false, open: mix(.55, .3, ease(span(t, END + .2, 37.2))), sleep: (1 - mood) * span(t, 36.7, 38.5) });
+    R.clearDepth(); porch.paint(); if (wet > .01) nights.drops(R, wet);
     return true;
   }
   function gateway(wall) {
     if (closing) return farewell(wall);
-    const k = (opened ? 1 : ease(span(part, .3, 1))) * ease(span(S, 1.5, 1.95)), on = !!porch && k > 0, clear = on && !!window.hallReady && T() > WALK.doors;
+    const k = (opened ? 1 : ease(span(part, .3, 1))) * ease(span(S, 1.5, 1.95)), on = !!porch && k > 0, clear = on && !away && !!window.hallReady && T() > WALK.doors; // once inside, the hall shows its own texts and buttons
     // from the moment the doors move, the hall itself runs behind the porch and shows through the doorway
     if (clear !== through) { through = clear; document.body.classList.toggle('through', clear); }
     if (!on) return false;
@@ -348,12 +349,12 @@
     if (t > 20) askPorch();
     const clear = porch && window.hallReady, past = opened && (t > WALK.hall || !R && S > 1.95), k = clear ? 1 : 1 - span(t, WALK.hall - .5, WALK.hall);
     front.style.opacity = k < 1 && !past ? k : ''; if (past !== away) { away = past; front.classList.toggle('gone', past); if (past) document.body.classList.remove('through'); through = false; }
-    window.setRain?.(past ? .3 * mood * (closing ? ease(span(t, END, 36.4)) : 0) : .32 * mood * (S > .5 ? 1 : 0) * (1 - .8 * span(t, 10.6, WALK.hall)));
+    window.setRain?.(past ? .3 * mood * (closing ? ease(span(t, END, 36.5)) * (1 - ease(span(t, 36.7, 38.3))) : 0) : .32 * mood * (S > .5 ? 1 : 0) * (1 - .8 * span(t, 10.6, WALK.hall)));
     const y = scrollY + 140, at = id => document.querySelector(id).offsetTop, now = !past ? 0 : y + screen() * .5 > at('#info') ? 6 : y > at('#books') ? 1 : 3;
     if (now !== here) { here = now; [...$('#f-menu').children].forEach((b, i) => i === here ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
   }
   // the hall is built only once the opening has played, so that the opening stays smooth
-  const END = 35; let seen = 1, vS = 0, drawnS = -1;
+  const END = 35.6; let seen = 1, vS = 0, drawnS = -1;
   let pace = .02, waited = 0, eased = 0, steady = false;
   let openHall; window.HALL_MAY_LOAD = new Promise(r => openHall = r); window.frontAway = () => away; window.storyAt = T; window.frontCovers = () => closing && T() > END + .9; window.gateLook = { yaw: 0, pitch: 0 };
   function tick(ms) {
@@ -386,7 +387,8 @@
     if (porch && opened && (!away || closing) && S > 1.95 && !document.hidden && !steady) { pace += (dt - pace) * .04; if ((waited += dt) > 2.5 && pace > .036) { waited = 0; pace = .02; if (!eased++) porch.plain(); else { steady = plainer = true; size(); } } }
     place(); if (clock >= AT.end) openHall();
     const done = clock >= AT.end; if (done !== label) { label = done; words(); }
-    if (!away || !slept || closing && (S < 31.85 || Math.abs(S - drawnS) > .0005)) { drawnS = S; frame(clock, ms / 1000); } // once the books cover it, the outside rests slept = away;
+    if (!away || !slept || closing && (S < 33.05 || Math.abs(S - drawnS) > .0005)) { drawnS = S; frame(clock, ms / 1000); } // once the books cover it, the outside rests
+    slept = away;
   }
   // for checking single moments
   window.FRONT = { AT, PLAY, full() { steady = true; }, seek(t, s, yaw = 0, n = 0, pitch = 0) { hand.yaw = yaw; hand.pitch = pitch; near = n; closer(n > 0); manual = true; clock = t; if (s !== undefined) spin = s; words(); eye.x = eye.tx = eye.y = eye.ty = 0; frame(t, 0); }, get ready() { return !!shown; }, get wheel() { return wheel; }, get porch() { return porch; }, get state() { return { S, T: T(), since, part, opened, world, pick, pickK, own, held, look: window.gateLook }; }, hold, books };
