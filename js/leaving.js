@@ -8,12 +8,21 @@ const node = (t, c, x) => { const e = document.createElement(t); if (c) e.classN
 let list = [].concat(read('lib-taken', [])).map(id => (window.BOOKS || []).find(k => k.id === id)).filter(Boolean).slice(0, MOST), reply = Object.assign({ a: [] }, read('lib-card', {}));
 
 /* ---- the slip of paper ---- */
-const slip = $('#chit'), tab = $('#ch-tab'); let foldAt = 0;
-const fold = on => { clearTimeout(foldAt); slip.classList.toggle('open', on); tab.setAttribute('aria-expanded', on); };
-tab.onclick = () => fold(!slip.classList.contains('open'));
+const slip = $('#chit'), tab = $('#ch-tab'); /* it only looks in for a moment: on entering the hall and when a book is taken. The bookmark in the menu bar brings it back,
+   and then it stays until it is closed or the visitor touches something else */
+const mark = $('#ch-bar'); let goneAt = 0, pinned = false;
+const fold = (on, pin = false) => { clearTimeout(goneAt); pinned = on && pin; for (const c of ['open', 'show']) slip.classList.toggle(c, on); for (const b of [tab, mark]) b.setAttribute('aria-expanded', on); };
+const leaveIn = ms => { clearTimeout(goneAt); goneAt = setTimeout(() => { if (matchMedia('(hover:hover)').matches && slip.matches(':hover')) leaveIn(900); else fold(false); }, ms); };
+const peek = () => { if (!list.length || pinned) return; fold(false); slip.classList.add('show'); leaveIn(2800); };
+mark.onclick = () => fold(!pinned, true);
+tab.onclick = () => fold(!slip.classList.contains('open'), true);
+slip.addEventListener('pointerdown', () => { if (slip.classList.contains('open')) { clearTimeout(goneAt); pinned = true; } });
+addEventListener('pointerdown', e => { if (pinned && !e.target.closest('#chit,#ch-bar')) fold(false); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && pinned && !document.querySelector('dialog[open]')) { e.stopPropagation(); fold(false); mark.focus(); } }, true);
+{ const f = $('#front'); let was = f.classList.contains('gone'); new MutationObserver(() => { const now = f.classList.contains('gone'); if (now !== was) { was = now; document.body.classList.toggle('inside', now); if (now && !document.body.classList.contains('closing')) peek(); else fold(false); } }).observe(f, { attributes: true, attributeFilter: ['class'] }); }
 const row = (k, fresh) => { const li = node('li', fresh ? 'fresh' : ''), x = node('button', '', '×'); x.setAttribute('aria-label', UI('cross') + tr(k.title)); li.append(node('span', '', tr(k.title)), x);
   x.onclick = () => { if (li.classList.contains('gone')) return; li.classList.add('gone'); setTimeout(() => Leaving.toggle(k), calm ? 0 : 550); }; return li; };
-const draw = fresh => { slip.classList.toggle('none', !list.length); tab.querySelector('b').textContent = digits(list.length); $('#ch-list').replaceChildren(...list.map(k => row(k, k === fresh))); if (!list.length) fold(false); };
+const draw = fresh => { for (const e of [slip, mark]) { e.classList.toggle('none', !list.length); e.querySelector('b').textContent = digits(list.length); } $('#ch-list').replaceChildren(...list.map(k => row(k, k === fresh))); if (!list.length) fold(false); };
 
 window.Leaving = {
   list: () => list, has: k => list.includes(k), on: f => heard.push(f),
@@ -21,7 +30,7 @@ window.Leaving = {
   toggle(k) {
     const had = list.includes(k); if (!had && list.length >= MOST) return false;
     list = had ? list.filter(q => q !== k) : [...list, k]; write('lib-taken', list.map(q => q.id));
-    draw(had ? null : k); if (!had) { const was = slip.classList.contains('open') && !foldAt; fold(true); if (!was) foldAt = setTimeout(() => { foldAt = 0; if (!slip.matches(':hover,:focus-within')) fold(false); }, 3800); }
+    draw(had ? null : k); if (!had && !pinned) { fold(true); leaveIn(3400); }
     for (const f of heard) f(k); return true;
   },
   /* to the table by the way out */
