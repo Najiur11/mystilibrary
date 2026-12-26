@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MystiLibrary</title>
+<meta name="claude:search" content="MystiLibrary, a cinematic 3D library website in Bangla and English. The library logo appears, a hardcover opens and closes, and the visitor picks a rainy or a moonlit night for the whole site. Twelve real book covers fan out like a pinwheel while scrolling, a 3D entrance opens, and inside is a candle-dark hall with subject bookcases of real books, law books beside the inner door, to take out and turn, an unwritten book for a personal dream, and a browsable book collection with a page for each book.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600&family=Cormorant+Garamond:wght@600;700&family=Noto+Serif+Bengali:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/front.css">
+</head>
+<body>
+<!-- নতুন শুরু: লোগো থেকে গেট পর্যন্ত, আর সব পাতার মেনু (css/front.css, js/front.js) -->
+<header id="f-bar" class="glass">
+  <button class="brand" data-go="home"><img alt="MystiLibrary"></button>
+  <nav id="f-menu"></nav>
+  <div id="f-tongue"><button id="f-lang" aria-haspopup="menu" aria-expanded="false" aria-controls="f-tongues"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg></button>
+    <div id="f-tongues" role="menu"><button role="menuitemradio" lang="bn">বাংলা</button><button role="menuitemradio" lang="en">English</button></div></div>
+  <button id="f-burger" aria-expanded="false" aria-controls="f-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</header>
+<div id="f-note" class="glass" role="status"></div>
+<div id="front">
+<div id="f-sky" aria-hidden="true"></div>
+<canvas id="f-stage" aria-hidden="true"></canvas>
+<div id="f-intro" aria-hidden="true"><div class="logo"><img alt=""><i></i></div></div>
+<section id="f-hello">
+  <h1></h1><p></p>
+  <button id="f-begin"></button>
+</section>
+<section id="f-ask">
+  <h2></h2>
+  <button data-world="1"><b></b><span></span></button>
+  <button data-world="0"><b></b><span></span></button>
+  <form id="f-who" class="glass"><label for="f-name"><span></span> <small></small></label><input id="f-name" maxlength="40" autocomplete="given-name"></form>
+</section>
+<section id="f-night"><small></small><h2></h2><p></p></section>
+<section id="f-gate"><h2></h2><p><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></p></section>
+<div id="f-load" role="status"><span></span><b><i></i></b></div>
+<button id="f-down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+<div id="f-title" class="glass"><b></b><span></span></div>
+<button id="f-hint" class="glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 12c0-2.500 3.800-4.500 8.500-4.500s8.500 2 8.500 4.500-3.800 4.500-8.500 4.500M14.500 13.500 11.500 16.500l3 3"/></svg><span></span></button>
+<div id="f-sky2" class="glass" role="group"><button id="f-sound" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9l5 6M21 9l-5 6"/></svg></button><button data-world="1"></button><button data-world="0"></button></div>
+<button id="f-turn" class="glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 12c0-2.500 3.800-4.500 8.500-4.500s8.500 2 8.500 4.500-3.800 4.500-8.500 4.500M14.500 13.500 11.500 16.500l3 3"/></svg><span></span></button>
+<button id="f-skip" class="glass"></button>
+</div>
+<!-- হল থেকে শেষ পর্যন্ত -->
+<div hidden><button id="lang"></button><button id="scenes"></button></div>
+<main>
+<section id="story">
+  <div id="stage">
+    <canvas id="gl" aria-hidden="true"></canvas><div class="shade"></div>
+    <div id="caps"></div><div id="dots"></div>
+    <div id="look" class="off"><span data-t="look"></span><button id="near" data-t="near"></button></div>
+    <div id="turn" class="off"><button id="t-next" class="btn" data-t="turn"></button></div>
+    <form id="dream" class="off"><label for="d-in" data-t="dreamAsk"></label><div><input id="d-in" maxlength="90" autocomplete="off" data-p="dreamHint"><button class="btn" data-t="dreamGo"></button></div><p><span data-t="dreamNote"></span><button type="button" id="d-later" data-t="dreamLater"></button></p></form>
+    <div id="end" class="off"><p></p><a class="btn" href="#books" data-t="explore"></a></div>
+    <div id="card" class="off" tabindex="0"></div>
+    <div id="browse" class="off" role="group" data-a="browse"><p aria-live="polite"><b id="b-name"></b><span id="b-note"></span></p>
+      <div><button id="b-prev" class="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="b-next" class="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button id="b-order"></button><button id="b-borrow"></button><button id="b-back" class="btn"></button></div></div>
+    <div id="corner"><button id="sound" aria-pressed="false" data-a="sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="wv" d="M16 9l5 6M21 9l-5 6"/></svg><span></span></button><a id="skip" href="#books" data-t="skip"></a></div>
+  </div>
+</section>
+<section id="books">
+  <h2 data-t="books"></h2>
+  <div id="chips" role="group" data-a="filter"></div>
+  <ul id="grid"></ul>
+  <button id="g-more" class="line" data-t="more" hidden></button>
+  <a class="again" href="#story" data-t="again"></a></section>
+<section id="info"><div id="about"><h2 data-t="about"></h2><p data-t="aboutText"></p></div><div id="contact"><h2 data-t="contact"></h2><p data-t="contactText"></p></div></section>
+</main>
+<footer><span>MystiLibrary</span><span data-t="foot"></span></footer>
+<dialog id="menu" data-a="scenes"><div><h2 data-t="scenes"></h2><button class="x" data-a="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div><ol></ol></dialog>
+<dialog id="detail"><button class="x" data-a="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 4l16 16M20 4L4 20"/></svg></button><div id="d-body"></div></dialog>
+
+<script src="js/story.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/images.js"></script>
+<script>if(location.protocol==='file:')document.write('<script src="js/offline/images.js"><\/script>')</script>
+<script src="js/books.js"></script>
+<script src="js/world.js"></script>
+<script src="js/collection.js"></script>
+<script src="lib/three.min.js"></script>
+<script src="js/front-images.js"></script>
+<script src="js/books3d-data.js"></script>
+<script src="js/books3d.js"></script>
+<script src="js/front-book.js"></script>
+<script src="js/front-world.js"></script>
+<script src="js/front-wheel.js"></script>
+<script src="js/front-gate.js"></script>
+<script src="js/front.js"></script>
+<script src="js/hall.js"></script>
+<script src="js/unwritten.js"></script>
+<script src="js/calling.js"></script>
+<script src="js/book3d.js"></script>
+<script src="js/browse.js"></script>
+<script src="js/scene.js"></script>
+</body>
+</html>

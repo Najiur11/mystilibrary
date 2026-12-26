@@ -1,0 +1,14 @@
+* text=auto
+*.webp binary
+*.jpg binary
+*.gif binary
+*.mp4 binary
+lib/*.js linguist-vendored -diff
+js/offline/*.js linguist-generated -diff
+js/books.js linguist-generated
+js/world.js linguist-generated -diff
+js/books3d-data.js linguist-generated -diff
+js/front-covers.js linguist-generated -diff
+js/front-images.js linguist-generated -diff
+js/front-door.js linguist-generated -diff
+js/front-door-lite.js linguist-generated -diff
