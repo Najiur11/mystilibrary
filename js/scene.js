@@ -26,15 +26,16 @@ $('#sound').onclick=()=>{try{
 
 window.setRain=v=>{if(rainGain)rainGain.gain.setTargetAtTime(soundOn&&!document.hidden?v:0,ac.currentTime,.25)}; // js/front.js calls this
 const fail=()=>root.classList.add('flat');
-const load=k=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=(window.IMG||{})[k]||''});
+const load=k=>PHONE?softImage((window.IMG||{})[k]||'',k.startsWith('atlas')&&Math.min(innerWidth,innerHeight)<600?.5:4096).catch(()=>null):new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=(window.IMG||{})[k]||''});
 await window.HALL_MAY_LOAD; // js/front.js: the opening plays first
 const keys=['table','hall','back','shelf','ladder','leg','apron','rail','leather','paper'],pics={},shelves=Object.keys(TEXT.bn.shelf).map(k=>'atlas-'+k);
+if(PHONE)for(const k of[...keys,...shelves]){pics[k]=IMG[k]?await load(k):null;await breath()}else
 (await Promise.all([...keys,...shelves].map(k=>IMG[k]?load(k):null))).forEach((im,i)=>pics[[...keys,...shelves][i]]=im);
 if(!V||keys.some(k=>!pics[k]))return fail();
 try{await Promise.race([Promise.all(['600 40px "Noto Serif Bengali"','500 40px "Noto Serif Bengali"'].map(f=>document.fonts.load(f,'গল্প Aa')).concat(document.fonts.load('600 40px "Cormorant Garamond"','Aa'))),new Promise(r=>setTimeout(r,3000))])}catch{}
-V.ColorManagement.legacyMode=false;
+V.ColorManagement.legacyMode=false;await stillMoment();
 const canvas=$('#gl');let R;try{R=new V.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})}catch{return fail()}
-if(!R.capabilities.isWebGL2)return fail();
+if(!R.capabilities.isWebGL2)return fail();if(PHONE)R.debug.checkShaderErrors=false;
 R.physicallyCorrectLights=true;R.autoClear=true;
 story.style.height=`calc(${(TL-CUT+1)*100}svh + 34svh)`; // the extra piece lies under the soft edge of the books section
 const tex=(im,o={})=>{const t=new V.Texture(im);t.needsUpdate=true;t.encoding=o.data?V.LinearEncoding:V.sRGBEncoding;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());if(o.rep){t.wrapS=t.wrapT=o.mir?V.MirroredRepeatWrapping:V.RepeatWrapping;t.repeat.set(...o.rep)}return t};
@@ -59,7 +60,7 @@ const dust=(N,sz,col)=>{const p=new Float32Array(N*3),s=new Float32Array(N);for(
   const o=new V.Points(g,m);o.frustumCulled=false;return o};
 
 /* ================= the hall (js/hall.js) ================= */
-let book6;const hall=window.makeHall({V,R,tex,pics,rnd,sm,VU,GN,M,dust,ss,mix,key3}),browse=window.makeBrowse({desk:window.makeDesk&&makeDesk({V,R,hall,pics,M}),unwritten:slots=>book6=window.makeUnwritten({V,R,hall,pics,M,sm,VU,GN,ss,mix,still,stage,slots,go:(at,ms)=>play(1,ms,at)}),calling:(shown,build)=>window.makeCalling({V,hall,M,sm,VU,ss,mix,still,stage,shown,build,go:(at,ms)=>play(2,ms,at)}),V,R,hall,pics,M,sm,VU,ss,mix,stage,still});
+let book6;const hall=window.makeHall({V,R,tex,pics,rnd,sm,VU,GN,M,dust,ss,mix,key3});await stillMoment();const browse=window.makeBrowse({desk:window.makeDesk&&makeDesk({V,R,hall,pics,M}),unwritten:slots=>book6=window.makeUnwritten({V,R,hall,pics,M,sm,VU,GN,ss,mix,still,stage,slots,go:(at,ms)=>play(1,ms,at)}),calling:(shown,build)=>window.makeCalling({V,hall,M,sm,VU,ss,mix,still,stage,shown,build,go:(at,ms)=>play(2,ms,at)}),V,R,hall,pics,M,sm,VU,ss,mix,stage,still});
 
 /* ================= picture finishing: glow, sharpness, lens ================= */
 const Q=new V.Scene(),qc=new V.OrthographicCamera(-1,1,1,-1,0,1),qm=new V.Mesh(new V.PlaneGeometry(2,2));qm.frustumCulled=false;Q.add(qm);
@@ -113,7 +114,7 @@ if(window.__test){window.__browse=browse;window.__shot=(x,ms=12000)=>{TT=x;frame
 const pace=now=>{const raw=now-last;if(raw<250&&!document.hidden&&!rest){slow=slow*.96+raw*.04;if(++seen>90&&slow>27&&fine>.5){fine*=.84;seen=20;size()}}};
 /* a slow machine draws a smaller picture while something moves; as soon as everything stands still the full, sharp picture comes */
 let calmFor=0,lastDraw=0;const settle=(on)=>{if(on===rest)return;rest=on;size()};
-function loop(now){requestAnimationFrame(loop);if(flat())return;const off=scrollY>story.offsetHeight-10;if((off||window.frontAway&&!frontAway())&&!dirty)return;
+function loop(now){requestAnimationFrame(loop);if(flat()||PHONE&&!window.hallReady)return;const off=scrollY>story.offsetHeight-10;if((off||window.frontAway&&!frontAway())&&!dirty)return;
   const g=clamp(window.storyAt?storyAt():want(),0,TL),dt=Math.min(.1,(now-last)/1000),was=TT;TT=g;
   calmFor=Math.abs(g-was)<.0004&&!browse.busy&&!(window.frontCovers&&frontCovers())?calmFor+dt:0;if(!calmFor&&rest){last=now;settle(false)}else if(calmFor>.4&&fine<.95)settle(true);
   if(rest&&!dirty&&now-lastDraw<80){last=now;return}
@@ -122,5 +123,6 @@ function loop(now){requestAnimationFrame(loop);if(flat())return;const off=scroll
 requestAnimationFrame(loop);
 // while the visitor is still coming in, js/front.js draws the hall in step with the porch in front of it
 window.hallDraw=(T,now)=>{if(flat())return;if(rest)settle(false);pace(now);const dt=Math.min(.1,(now-last)/1000);last=now;for(let i=0;i<2;i++)ms[i]+=((still?0:mouse[i])-ms[i])*(1-Math.exp(-dt*3));TT=T;frame(T,now)};
+if(PHONE){await stillMoment();R.compile(hall.S,hall.cam);await programsReady(R);await sendPictures(R,hall.S);await stillMoment()}
 frame(10.5,performance.now());window.hallReady=true;
 })().catch(e=>{console.error(e);document.documentElement.classList.add('flat')}); // if anything is missing the story still shows as text

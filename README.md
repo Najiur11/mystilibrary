@@ -56,6 +56,7 @@ A browser with WebGL 2 shows the 3D scenes. Without it the story and the books s
 | `js/story.js` | All story text, in both languages |
 | `js/front*.js`, `js/door3d.js` | The opening, the choice of night, the book wheel and the library outside |
 | `js/hall.js`, `js/scene.js`, `js/browse.js` | The hall, its timing and light, and taking books out |
+| `js/phone.js` | Lighter loading and an even picture rate on phones; does nothing on computers |
 | `js/leaving.js` | The slip, the exit card and the golden library card |
 | `js/books.js` | Book details in both languages |
 | `js/offline/` | Copies of the pictures for opening the page by double-click |

@@ -6,7 +6,7 @@
   const ease = v => { v = clamp(v); return v * v * v * (v * (v * 6 - 15) + 10); };
   const lin = c => (x => THREE.ColorManagement.legacyMode === false ? x : x.convertSRGBToLinear())(new THREE.Color(c));
   const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
-  const image = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  const image = src => softImage(src);
 
   function wrap(x, text, w) { const out = []; let l = ''; for (const s of text.split(' ')) { const t = l ? l + ' ' + s : s; if (l && x.measureText(t).width > w) { out.push(l); l = s; } else l = t; } out.push(l); return out; }
 
@@ -14,14 +14,18 @@
     const wheel = new THREE.Group(), aniso = Math.min(16, R.capabilities.getMaxAnisotropy()), books = [];
     await Books3D.load(R);
     for (const b of list) {
-      const img = await image(b.cover), W = H * b.ratio, tint = lin(b.tint), dark = tint.r + tint.g + tint.b < .9;
+      const img = await image(b.cover), W = H * b.ratio, tint = lin(b.tint), dark = tint.r + tint.g + tint.b < .9; await breath();
       const spineC = canvas(128, 1024), backC = canvas(600, Math.round(600 / b.ratio)), g = new THREE.Group();
       const { body, solid, depth, spineM, backM } = Books3D.wheel(b.id, { cover: img, spine: spineC, back: backC }); // modelled in Blender
       body.position.set(-W / 2, 0, 0); g.add(body); g.userData.i = books.length; wheel.add(g);
       books.push({ ...b, W, D: depth, g, body, solid, ink: dark ? '#f6e7c4' : '#20130a', spineC, backC, spineM, backM });
     }
-    function label(lang) {
-      for (const b of books) {
+    let said; function label(lang, slowly) { if (PHONE && said === lang) return; said = lang; // slowly: one book at a time, so that nothing on the screen has to wait
+      if (slowly) return books.reduce((p, b) => p.then(() => { write(b, lang); return breath(); }), Promise.resolve());
+      for (const b of books) write(b, lang);
+    }
+    function write(b, lang) {
+      {
         const serif = lang === 'en' ? '700 {}px "Cormorant Garamond","Noto Serif Bengali",serif' : '600 {}px "Noto Serif Bengali",serif', font = n => serif.replace('{}', n);
         let x = b.spineC.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = b.tint; x.fillRect(0, 0, 128, 1024); x.fillStyle = b.ink; x.globalAlpha = .8; for (const y of [54, 62, 962, 970]) x.fillRect(0, y, 128, 3); x.globalAlpha = 1;
         x.translate(64, 90); x.rotate(Math.PI / 2); x.textBaseline = 'middle';

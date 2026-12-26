@@ -33,13 +33,14 @@
   };
 
   window.LibraryGate = async function (R, assets, small, lite) {
-    const D = await Door3D.load(R, { assets, aniso: lite ? 4 : 8, lite, reflection: true });
+    await stillMoment(); const D = await Door3D.load(R, { assets, aniso: lite ? 4 : 8, lite, reflection: true });
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(44, 1, .05, 90);
     const raw = h => new THREE.Color().setRGB((h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255), hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, .06);
     hemi.color.copy(raw(0x5a78b8)); hemi.groundColor.copy(raw(0x141018)); D.live.forEach(l => l.color.copy(raw(16752720))); D.mats.Glass.color.copy(raw(16758886));
     scene.add(D.group, hemi); scene.fog = D.fog;
     // one still reflection of the porch, for the metal, the glass and the polished wood
     const cube = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType }), probe = new THREE.CubeCamera(.1, 60, cube);
+    if (PHONE) { await stillMoment(); R.compile(scene, camera); await programsReady(R); await sendPictures(R, scene); await stillMoment(); }
     probe.position.set(0, 1.6, 2.6); scene.add(probe); D.setOpen(1); if (D.mirror) D.mirror.visible = false;
     probe.update(R, scene); if (D.mirror) D.mirror.visible = true; D.setOpen(0);
     const pm = new THREE.PMREMGenerator(R), env = pm.fromCubemap(cube.texture).texture; pm.dispose();

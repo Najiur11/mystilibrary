@@ -141,7 +141,7 @@
     if (spinTo) return;
     hand.vy = 0; hand.yaw = Math.round(hand.yaw / (2 * Math.PI)) * 2 * Math.PI; hand.pitch = 0;
     lang = to; setLang(to); words();
-    if (clock < AT.end) { show(to); if (clock > AT.rise) clock = AT.rise; } else if (calm) show(to); else { spin = 0; spinTo = to; }
+    if (clock < AT.end) { show(to); if (clock > AT.rise) clock = AT.rise; } else if (calm) show(to); else { spin = 0; spinTo = to; build(to); }
   };
 
   // three.js missing (a half-copied folder): no 3D, but the menu, the languages and the books still work
@@ -150,9 +150,9 @@
   // ---------- stage
   const canvas = $('#f-stage'), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, .1, 60);
   let R;
-  try { R = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); } catch { clock = AT.end; }
+  try { R = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); if (PHONE) R.debug.checkShaderErrors = false; } catch { clock = AT.end; }
   const small = Math.min(innerWidth, innerHeight) < 560, books = {}, holder = new THREE.Group();
-  const load = name => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = IMG[name]; });
+  const load = name => softImage(IMG[name]);
 
   const paint = c => (x => THREE.ColorManagement.legacyMode === false ? x : x.convertSRGBToLinear())(new THREE.Color(c));
   function light() {
@@ -211,8 +211,11 @@
 
   const eye = { x: 0, y: 0, tx: 0, ty: 0 };
   addEventListener('pointermove', e => { eye.tx = e.clientX / innerWidth - .5; eye.ty = e.clientY / innerHeight - .5; });
-  let plainer = false;
-  function size() { const w = innerWidth, h = innerHeight; if (R) { R.setPixelRatio(Math.min(devicePixelRatio, plainer ? 1 : small ? 1.7 : 1.75)); R.setSize(w, h, false); } camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  let plainer = false, wide = 0, high = 0;
+  function size(e) { const w = innerWidth, h = innerHeight;
+    // on a phone the address bar slides in and out: the picture keeps its size then, only its proportions follow
+    if (PHONE && e && w === wide && Math.abs(h - high) < 170) { camera.aspect = w / h; camera.updateProjectionMatrix(); return; } wide = w; high = h;
+    if (R) { R.setPixelRatio(PHONE ? Math.min(devicePixelRatio, plainer ? 1 : 1.5) * PACE.level : Math.min(devicePixelRatio, plainer ? 1 : small ? 1.7 : 1.75)); R.setSize(w, h, false); } camera.aspect = w / h; camera.updateProjectionMatrix(); }
   addEventListener('resize', size);
 
   // the night behind everything: soft and dim behind the words, clear once it is chosen
@@ -248,7 +251,7 @@
   }
   function turnWheel(wall, seeW, seeH, tall) {
     if (!wheel) return; wheel.object.visible = !opened && since > PLAY.enter && S > 1.55; if (!wheel.object.visible) return;
-    const fan = span(since, PLAY.fan, PLAY.spread), size = Math.min(seeH * .37, seeW * (tall ? .5 : .435)) / 1.8, alone = 1 + .35 * (1 - ease(span(since, PLAY.fan, PLAY.fan + .5)));
+    const fan = span(since, PLAY.fan, PLAY.spread), size = Math.min(seeH * .37, seeW * (tall ? .41 : .435)) / 1.8, alone = 1 + .35 * (1 - ease(span(since, PLAY.fan, PLAY.fan + .5)));
     const big = Math.min(seeH * .52, seeW * .62 / .68) / wheel.H;
     wheel.object.position.set(0, seeH * (tall ? .03 : .005), 0);
     wheel.set({ enter: Math.min(span(since, PLAY.enter, PLAY.fan), span(S, 1.55, 1.95)), fan, spin: own - turned, part, first: lang === 'bn' ? 0 : 1, size: size * alone, wall,
@@ -259,7 +262,7 @@
   function askWheel() {
     if (wheelAsked || !R) return; wheelAsked = true;
     const s = document.createElement('script'); s.src = 'js/front-covers.js';
-    s.onload = () => BookWheel(window.FRONT_BOOKS, R).then(async w => { try { await document.fonts.ready; } catch {} wheel = w; w.object.visible = false; w.label(lang); scene.add(w.object); askPorch(); });
+    s.onload = () => BookWheel(window.FRONT_BOOKS, R).then(async w => { try { await document.fonts.ready; } catch {} if (PHONE) { await w.label(lang, true); await sendPictures(R, w.object); scene.add(w.object); R.compile(scene, camera); await programsReady(R); warm(w.object, camera); } else w.label(lang); wheel = w; w.object.visible = false; scene.add(w.object); askPorch(); });
     document.body.append(s);
   }
   const buttons = [...document.querySelectorAll('#f-ask [data-world]')].sort((a, b) => a.dataset.world - b.dataset.world);
@@ -293,13 +296,21 @@
     Promise.all([add('js/door3d.js'), add(lite ? 'js/front-door-lite.js' : 'js/front-door.js')]).then(() => LibraryGate(R, window.DOOR_ASSETS, small, lite)).then(async g => {
       window.DOOR_ASSETS = null;
       // pictures go to the graphics card one by one, so the turning books do not stutter
+      if (PHONE) { await stillMoment(); R.compile(g.scene, g.camera); await programsReady(R); }
       const maps = new Set(); g.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) if (m[k] && m[k].isTexture && m[k].image) maps.add(m[k]); });
       for (const m of maps) { R.initTexture(m); await new Promise(r => setTimeout(r, 12)); }
-      if (R.compile) R.compile(g.scene, g.camera);
+      if (PHONE) { await stillMoment(); warm(g.scene, g.camera); } else if (R.compile) R.compile(g.scene, g.camera);
       porch = g;
     }).catch(e => console.error(e)); // without it the picture of the entrance simply stays
   }
 
+  // draws a thing once, one point large, so that the graphics card has everything ready before it is needed
+  function warm(what, cam) {
+    const was = []; what.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    const w = canvas.width, h = canvas.height, k = R.getPixelRatio(); R.setViewport(0, 0, 1, 1); R.setScissor(0, 0, 1, 1); R.setScissorTest(true); R.render(what, cam);
+    R.setScissorTest(false); R.setViewport(0, 0, w / k, h / k); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; }
+    R.clear(); if (shown) frame(clock, last / 1000);
+  }
   function frame(t, wall) {
     const gone = ease(span(S, .06, .8));
     // logo: rises out of the dark, light runs over it, then it flies up into the menu
@@ -356,10 +367,11 @@
   // the hall is built only once the opening has played, so that the opening stays smooth
   const END = 35.6; let seen = 1, vS = 0, drawnS = -1;
   let pace = .02, waited = 0, eased = 0, steady = false;
+  window.frontStill = () => clock >= AT.end && hand.id === null && Math.abs(scrollY / screen() - S) < .002 && Math.abs(vS) < .01;
   let openHall; window.HALL_MAY_LOAD = new Promise(r => openHall = r); window.frontAway = () => away; window.storyAt = T; window.frontCovers = () => closing && T() > END + .9; window.gateLook = { yaw: 0, pitch: 0 };
   function tick(ms) {
-    requestAnimationFrame(tick);
-    const dt = Math.min(.05, (ms - last) / 1000); last = ms;
+    requestAnimationFrame(tick); if (PHONE && PACE.skip(ms, last)) return;
+    const gap = ms - last, dt = Math.min(.05, (ms - last) / 1000); last = ms;
     if (manual || document.hidden) return;
     if (shown || !R) clock = Math.min(AT.end, clock + dt);
     if (spin < 1 && !(spinTo && !books[spinTo])) spin = Math.min(1, spin + dt / 1.5);
@@ -384,6 +396,7 @@
     const want = hover ?? world ?? 0; mood = calm ? want : clamp(mood + Math.sign(want - mood) * Math.min(dt / 1.8, Math.abs(want - mood)));
     if (close && S > .15) closer(false);
     // a slow machine first loses the reflection on the wet stones, then some sharpness
+    if (PHONE && !opened && !steady && clock > AT.rise && PACE.add(gap)) size();
     if (porch && opened && (!away || closing) && S > 1.95 && !document.hidden && !steady) { pace += (dt - pace) * .04; if ((waited += dt) > 2.5 && pace > .036) { waited = 0; pace = .02; if (!eased++) porch.plain(); else { steady = plainer = true; size(); } } }
     place(); if (clock >= AT.end) openHall();
     const done = clock >= AT.end; if (done !== label) { label = done; words(); }
@@ -391,7 +404,7 @@
     slept = away;
   }
   // for checking single moments
-  window.FRONT = { AT, PLAY, full() { steady = true; }, seek(t, s, yaw = 0, n = 0, pitch = 0) { hand.yaw = yaw; hand.pitch = pitch; near = n; closer(n > 0); manual = true; clock = t; if (s !== undefined) spin = s; words(); eye.x = eye.tx = eye.y = eye.ty = 0; frame(t, 0); }, get ready() { return !!shown; }, get wheel() { return wheel; }, get porch() { return porch; }, get state() { return { S, T: T(), since, part, opened, world, pick, pickK, own, held, look: window.gateLook }; }, hold, books };
+  window.FRONT = { AT, PLAY, full() { steady = true; if (PHONE) PACE.fixed = true; }, seek(t, s, yaw = 0, n = 0, pitch = 0) { hand.yaw = yaw; hand.pitch = pitch; near = n; closer(n > 0); manual = true; clock = t; if (s !== undefined) spin = s; words(); eye.x = eye.tx = eye.y = eye.ty = 0; frame(t, 0); }, get ready() { return !!shown; }, get wheel() { return wheel; }, get porch() { return porch; }, get state() { return { S, T: T(), since, part, opened, world, pick, pickK, own, held, look: window.gateLook }; }, hold, books };
 
   history.scrollRestoration = 'manual'; scrollTo(0, 0);
   words(); size();
@@ -400,7 +413,7 @@
   setTimeout(() => openHall(), 25000);
   canvas.addEventListener('webglcontextlost', e => e.preventDefault());
   if (!R) openHall();
-  if (R) { light(); scene.add(holder, dust, shade); Promise.all([build(lang), TwoNights(IMG, small).then(n => { nights = n; scene.add(...n.cards); n.cards.forEach(c => { c.visible = false; }); })]).then(() => { show(lang); document.body.classList.add('ready'); setTimeout(() => { build(lang === 'bn' ? 'en' : 'bn'); askWheel(); }, 2600); }); }
+  if (R) { light(); scene.add(holder, dust, shade); Promise.all([build(lang), TwoNights(IMG, small).then(n => { nights = n; scene.add(...n.cards); n.cards.forEach(c => { c.visible = false; }); })]).then(async () => { if (PHONE) { books[lang].object.visible = true; R.compile(scene, camera); await programsReady(R); await sendPictures(R, scene); await sendPictures(R, nights.sky); warm(scene, camera); warm(nights.sky, camera); } show(lang); document.body.classList.add('ready'); setTimeout(() => { if (!PHONE) build(lang === 'bn' ? 'en' : 'bn'); askWheel(); }, 2600); }); }
   else { $('#f-sky').style.backgroundImage = `url(${IMG['night-soft']})`; document.body.classList.add('ready'); }
   requestAnimationFrame(tick);
 })();

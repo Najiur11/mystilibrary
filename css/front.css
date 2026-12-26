@@ -112,3 +112,8 @@ body.through #front{background:none}body.through #f-sky{visibility:hidden}body.t
 #look{top:100px}#card{padding-top:100px}
 @media(max-aspect-ratio:1/1){#look{top:84px}}
 @media(max-aspect-ratio:95/100){#card{padding-top:0}}
+
+/* phones: no live blur behind the glass, it would be worked out anew for every picture */
+.phone .glass{-webkit-backdrop-filter:none;backdrop-filter:none;background-color:#0b1630c7}.phone body[data-world=rain] .glass{background-color:#0f1e2ad1}.phone #f-bar{background-color:#0b1630d9}
+.phone .logo{filter:none}.phone .logo i{mix-blend-mode:normal;opacity:.5}
+.phone #leave::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none;background:#030712c0}

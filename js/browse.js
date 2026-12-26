@@ -49,7 +49,9 @@ function sync(){const n=bay?book?book.ft?'open':'book':'shelf':'';stage.classLis
  if(n==='open'){name.textContent=tr(book.k.title);note.textContent=isLocked()?UI('lockedText'):UI('page')+' '+digits(Math.min(2,book.pg+1))+' / '+digits(2);L('prevPage','nextPage','closeBook');btn('prev').disabled=book.pg===0;btn('next').disabled=book.pg===lastPage()}
  else if(book){name.textContent=tr(book.k.title);note.textContent='';L('prevBook','nextBook','shelfBack')}
  else{const h=hover&&hover.s&&hover.s.k;name.textContent=h?tr(h.title):TEXT[LANG].shelf[bay.shelf];note.textContent=h?tr(h.author):UI(bay.list.length?'pickNote':'soon');L('prevShelf','nextShelf','hall')}}
-const fillCard=()=>{card.replaceChildren(window.bookCard(book.k,{read:openIt}));card.scrollTop=0};
+const fillCard=()=>{card.replaceChildren(window.bookCard(book.k,{read:openIt}));card.scrollTop=0;requestAnimationFrame(room)};
+// upright phones: the free height between the menu bar and the card, so that the whole book is seen
+let free1=.35,mid1=.245;const room=()=>{const H=stage.clientHeight,bar=$('#f-bar'),a=bar?bar.offsetTop+bar.offsetHeight:0,b=card.offsetTop;if(!H||b<a+80)return;free1=Math.min(.35,(b-a-20)/H*.87);mid1=.5-(a+b)/2/H;busy=2};addEventListener('resize',()=>book&&room());
 const goBay=b=>{if(!bay)lockY=scrollY;putBack();start(bay?1.1:1.5);bay=b;hover=null;setStamp(b);sync()};
 const putBack=()=>{if(book){book.to=0;book.ft=0;if(kept(book.k))toDesk(book);book.yaw%=Math.PI*2;book=null}};
 const take=s=>{if(book&&book.s===s)return;putBack();const old=open.find(o=>o.b===bay&&o.s===s&&!o.desk);if(old){old.to=1;book=old;old.yaw=old.pitch=0}else{book=build(bay,s);open.push(book)}book.pg=0;hover=null;busy=2;fillCard();sync()};
@@ -116,10 +118,10 @@ return{call,relock(y){lockY=y},relang(){hall.relang();if(stamp)drawStamp(stamp);
    o.f=still?o.ft:clamp(o.f+(o.ft>o.f?dt/1.15:-dt/.8)*(o.ft===o.f?0:1),0,1);if(Math.abs(o.f-o.ft)<.012)o.f=o.ft;const pt=o.pg>0?1:0;o.p=still?pt:clamp(o.p+(pt>o.p?dt/.85:pt<o.p?-dt/.85:0),0,1);if(Math.abs(o.p-pt)<.012)o.p=pt;o.side+=((o.pg===1?1:0)-o.side)*g1;o.yv+=(o.yaw-o.yv)*g1;o.pv+=(o.pitch-o.pv)*g1;
    const q=o.q,a=ss(0,.3,q),m=ss(o.s.face?.05:.22,1,q),f=ease(o.f),w=o.W*HV;rd=Math.max(rd,m);o.g.visible=true;o.gone(q>.004);o.set(f,ease(o.p));
    // in the hand: beside its details, slowly swaying; or open in the middle
-   const da=ph?HV/(.35*v):Math.max(HV/(.62*v),w/(.3*v*as)),db=ph?Math.max(HV/(.62*v),w/(.86*v*as)):Math.max(HV/(.68*v),w*2/(.78*v*as));
+   const da=ph?HV/(free1*v):Math.max(HV/(.62*v),w/(.3*v*as)),db=ph?Math.max(HV/(.62*v),w/(.86*v*as)):Math.max(HV/(.68*v),w*2/(.78*v*as));
    const sway=still||down?0:Math.sin(time*.7)*.16*(1-f),yaw=(o.yv+.3+sway)*(1-f)+(1-m)*(o.s.face?-.9:0),pit=o.pv*(1-f)-.04;
    tq.copy(cam.quaternion).multiply(e1.setFromAxisAngle(X,pit)).multiply(e1.setFromAxisAngle(UP,yaw));
-   vf.set(ph?0:-.225*v*da*as,(ph?.245:.035)*v*da,-da);off.set(w/2,0,0).applyAxisAngle(UP,yaw).applyAxisAngle(X,pit);vf.sub(off);vo.set(ph?w*(o.side-.5):0,(ph?.07:.045)*v*db,-db);tp.lerpVectors(vf,vo,f).applyMatrix4(cam.matrixWorld);
+   vf.set(ph?0:-.225*v*da*as,(ph?mid1:.035)*v*da,-da);off.set(w/2,0,0).applyAxisAngle(UP,yaw).applyAxisAngle(X,pit);vf.sub(off);vo.set(ph?w*(o.side-.5):0,(ph?.07:.045)*v*db,-db);tp.lerpVectors(vf,vo,f).applyMatrix4(cam.matrixWorld);
    const sc=mix(o.H0,HV,m);o.g.scale.set(sc,sc,mix(o.T0,HV,m));o.g.position.copy(o.p0).addScaledVector(o.desk?UP:o.b.n,(o.s.face?.25:o.W*o.H0*1.05)*a).lerp(tp,m);o.g.position.y+=Math.sin(m*Math.PI)*.1;o.g.quaternion.slerpQuaternions(o.q0,tq,m)}
   // a soft light: on the chosen bookcase, then on the book
   const bl=bay?ease(k):0;book6.update(T,time,now);hall.dim=(1-.62*rd)*hall.hush;hall.hand=mix(3.4*bl,.95,rd);if(bay||rd){tp.set(ph?-.25:-.5,.42,.12).applyMatrix4(cam.matrixWorld);if(bay)hall.handPos.copy(bay.c).addScaledVector(bay.n,2.1).setY(bay.c.y+.5).lerp(tp,rd);else hall.handPos.copy(tp)}
